@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鬆綁計時器智能 APP｜護理專題第二組臨床工作台</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', '"Inter"', 'sans-serif'],
+                    },
+                    colors: {
+                        med: {
+                            50: '#F0F9FF',
+                            100: '#E0F2FE',
+                            200: '#BAE6FD',
+                            300: '#7DD3FC',
+                            500: '#0EA5E9',
+                            600: '#0284C7',
+                            700: '#0369A1',
+                            900: '#0C4A6E',
+                        },
+                        safe: {
+                            50: '#ECFDF5',
+                            100: '#D1FAE5',
+                            500: '#10B981',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    },
+                    animation: {
+                        'alert-flash': 'alertFlash 2s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        alertFlash: {
+                            '0%, 100%': { backgroundColor: '#FFFBEB', borderColor: '#F59E0B', boxShadow: '0 0 0 0 rgba(245, 158, 11, 0.25)' },
+                            '50%': { backgroundColor: '#FEF3C7', borderColor: '#EA580C', boxShadow: '0 0 0 6px rgba(234, 88, 12, 0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F0F9FF;
+            color: #0F172A;
+            font-size: 16px;
+            overflow-x: hidden;
+        }
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s ease-in-out, stroke 0.3s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        .body-part-zone {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .body-part-zone:hover {
+            filter: drop-shadow(0 0 6px rgba(14, 165, 233, 0.65));
+        }
+        .body-part-selected {
+            fill: #EF4444 !important;
+            stroke: #B91C1C !important;
+            stroke-width: 3px !important;
+            filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.7));
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-med-200 selection:text-med-900 min-h-screen flex flex-col">
+
+    <!-- ==================== 全域 Toast 提示訊息框 ==================== -->
+    <div id="global-toast" class="fixed bottom-5 right-4 left-4 sm:left-auto sm:right-6 z-50 transform translate-y-32 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-5 py-4 rounded-2xl shadow-2xl flex items-start gap-3.5 border border-slate-700 max-w-md mx-auto sm:mx-0">
+            <div id="toast-icon" class="p-2.5 rounded-xl bg-med-500/20 text-med-400 shrink-0 mt-0.5">
+                <i data-lucide="bell-ring" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0 flex-1 break-words">
+                <p id="toast-title" class="font-extrabold text-sm sm:text-base leading-snug">系統通知</p>
+                <p id="toast-msg" class="text-xs sm:text-sm text-slate-300 mt-1 leading-snug">操作已同步</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 1. 頂部固定導覽列（五語系 + 15秒雙模式交響樂 + 床邊 QR 掃描） ==================== -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-med-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-med-100">
+                <!-- 左側：標題、徽章與副標 -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-med-500 to-med-700 flex items-center justify-center text-white shadow-md shrink-0">
+                        <i data-lucide="timer-reset" class="w-6 h-6"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="font-black text-lg sm:text-xl text-slate-900 tracking-tight truncate" data-i18n="appTitle">鬆綁計時器智能 APP</h1>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-med-100 text-med-700 border border-med-200 shrink-0" data-i18n="groupBadge">護理專題・第二組</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-500 font-semibold truncate mt-0.5" data-i18n="appSubtitle">在確保病人安全下，降低身體約束並提升舒適度</p>
+                    </div>
+                </div>
+
+                <!-- 右側：15秒交響雙提示音 + 五語系切換 + 床邊 QR 掃描 -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="playSymphonyAudio('fate')" class="min-h-[42px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-extrabold text-xs flex items-center gap-1.5 transition-all">
+                        <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-600 shrink-0"></i>
+                        <span data-i18n="btnFateTone">開始音(AI緊張15s)</span>
+                    </button>
+
+                    <button onclick="playSymphonyAudio('ode')" class="min-h-[42px] px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-xs flex items-center gap-1.5 transition-all">
+                        <i data-lucide="music" class="w-4 h-4 text-safe-600 shrink-0"></i>
+                        <span data-i18n="btnOdeTone">結束音(AI輕快15s)</span>
+                    </button>
+
+                    <!-- 五國語系切換 -->
+                    <div class="flex items-center bg-med-50 p-1 rounded-xl border border-med-200 overflow-x-auto max-w-[235px] sm:max-w-none no-scrollbar">
+                        <button onclick="setLanguage('zh')" id="lang-zh" class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-white text-med-700 shadow-sm whitespace-nowrap transition-all">繁中</button>
+                        <button onclick="setLanguage('en')" id="lang-en" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-med-700 whitespace-nowrap transition-all">EN</button>
+                        <button onclick="setLanguage('id')" id="lang-id" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-med-700 whitespace-nowrap transition-all">Bahasa</button>
+                        <button onclick="setLanguage('vi')" id="lang-vi" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-med-700 whitespace-nowrap transition-all">Tiếng Việt</button>
+                        <button onclick="setLanguage('tl')" id="lang-tl" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-med-700 whitespace-nowrap transition-all">Tagalog</button>
+                    </div>
+
+                    <button onclick="openQrModal()" class="min-h-[42px] px-3.5 py-1.5 rounded-xl bg-med-600 hover:bg-med-700 text-white font-extrabold text-xs shadow flex items-center gap-1.5 transition-all">
+                        <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
+                        <span data-i18n="btnQrQuick">床邊 QR 掃描</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 四大分頁導覽按鈕（48–56dp 大面積防呆觸控按鈕） -->
+            <nav class="pt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <button onclick="switchMainTab('dashboard')" id="tab-btn-dashboard" class="min-h-[50px] px-4 py-2 rounded-2xl bg-med-600 text-white font-extrabold text-sm shadow flex items-center gap-2 whitespace-nowrap transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+                    <span data-i18n="tabDashboard">1. 臨床監測儀表板（多床看板）</span>
+                </button>
+                <button onclick="switchMainTab('assessment')" id="tab-btn-assessment" class="min-h-[50px] px-4 py-2 rounded-2xl bg-med-50 hover:bg-med-100 text-med-900 border border-med-200 font-extrabold text-sm flex items-center gap-2 whitespace-nowrap transition-all">
+                    <i data-lucide="brain-circuit" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                    <span data-i18n="tabAssessment">2. 約束前譫妄評估 / 免約束方案</span>
+                </button>
+                <button onclick="switchMainTab('emr')" id="tab-btn-emr" class="min-h-[50px] px-4 py-2 rounded-2xl bg-med-50 hover:bg-med-100 text-med-900 border border-med-200 font-extrabold text-sm flex items-center gap-2 whitespace-nowrap transition-all">
+                    <i data-lucide="file-text" class="w-4 h-4 text-safe-600 shrink-0"></i>
+                    <span data-i18n="tabEmr">3. 電子病歷（醫囑＋護理紀錄）</span>
+                </button>
+                <button onclick="switchMainTab('specs')" id="tab-btn-specs" class="min-h-[50px] px-4 py-2 rounded-2xl bg-med-50 hover:bg-med-100 text-med-900 border border-med-200 font-extrabold text-sm flex items-center gap-2 whitespace-nowrap transition-all">
+                    <i data-lucide="book-open-check" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                    <span data-i18n="tabSpecs">4. 產品規格與實證企劃總覽</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- 15 秒 AI 原創合成音效即時播放進度條 -->
+        <div id="audio-player-bar" class="hidden bg-slate-900 text-white px-4 py-2.5 border-t border-slate-700">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span id="audio-badge" class="px-2.5 py-0.5 rounded-lg bg-rose-600 text-white font-black text-xs shrink-0">AI SYNTH 15s</span>
+                    <span id="audio-track-title" class="font-bold truncate">AI 原創合成《緊迫高風險警示音》— 開始/變更約束提示（15秒無版權）</span>
+                </div>
+                <div class="flex items-center gap-3 flex-1 max-w-md min-w-[200px]">
+                    <div class="w-full h-2.5 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="audio-progress-fill" class="h-full bg-med-400 transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                    <span id="audio-elapsed-label" class="font-mono font-bold text-slate-300 shrink-0">00s / 15s</span>
+                    <button onclick="stopSymphonyAudio()" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs flex items-center gap-1 shrink-0 shadow">
+                        <i data-lucide="square" class="w-3.5 h-3.5 fill-current"></i>
+                        <span data-i18n="btnStopAudio">停止</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 主內容工作區 ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ========================================================================================= -->
+        <!-- 【分頁一：臨床監測儀表板（多床看板）】                                                      -->
+        <!-- ========================================================================================= -->
+        <section id="view-dashboard" class="space-y-6">
+            <!-- 病房即時統計 KPI 卡片 -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-med-200 shadow-sm flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="text-xs sm:text-sm font-bold text-slate-500 block truncate" data-i18n="kpiActive">目前約束中床位</span>
+                        <div class="mt-1 flex items-baseline gap-1.5">
+                            <span id="dash-count-active" class="text-2xl sm:text-4xl font-black text-med-600">1</span>
+                            <span class="text-xs sm:text-sm font-bold text-slate-400">/ 4 床</span>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-med-50 text-med-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="timer" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 rounded-3xl p-4 sm:p-5 border-2 border-amber-300 shadow-sm flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="text-xs sm:text-sm font-bold text-amber-800 block truncate" data-i18n="kpiPaused">達 2hr 評估 / 暫停中</span>
+                        <div class="mt-1 flex items-baseline gap-1.5">
+                            <span id="dash-count-paused" class="text-2xl sm:text-4xl font-black text-amber-600">2</span>
+                            <span class="text-xs font-extrabold text-amber-700" data-i18n="kpiPausedUnit">床需優先評估</span>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="pause-circle" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-emerald-200 shadow-sm flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="text-xs sm:text-sm font-bold text-slate-500 block truncate" data-i18n="kpiReleased">成功改採免約束方案</span>
+                        <div class="mt-1 flex items-baseline gap-1.5">
+                            <span id="dash-count-released" class="text-2xl sm:text-4xl font-black text-safe-600">1</span>
+                            <span class="text-xs font-extrabold text-safe-600" data-i18n="kpiComfortUnit">舒適替代照護</span>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-safe-50 text-safe-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="heart-handshake" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-indigo-200 shadow-sm flex flex-col justify-between">
+                    <span class="text-xs sm:text-sm font-bold text-slate-500 block truncate" data-i18n="kpiCycleRule">標準鬆綁評估循環</span>
+                    <div class="mt-2 flex items-center justify-between gap-2">
+                        <span class="text-lg sm:text-xl font-black text-indigo-700">2 小時 (120m)</span>
+                        <button onclick="openAssessmentForBed('01A')" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow transition-all">
+                            <span data-i18n="btnNewAssess">＋ 新增評估</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 看板標題與圖例 -->
+            <div class="bg-white rounded-3xl p-4 border border-med-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-3 h-3 rounded-full bg-safe-500 animate-pulse shrink-0"></span>
+                    <h2 class="text-base sm:text-lg font-black text-slate-900 truncate" data-i18n="wardBoardTitle">病房即時鬆綁進度看板（2 小時循環基準）</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">● 計時安全中</span>
+                    <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">● 暫停計時 / 評估中</span>
+                    <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">● 達 2hr 需鬆綁評估</span>
+                </div>
+            </div>
+
+            <!-- 多床位卡片網格 -->
+            <div id="dashboard-beds-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- 由 JS 動態渲染病床監測卡片 -->
+            </div>
+        </section>
+
+        <!-- ========================================================================================= -->
+        <!-- 【分頁二：約束前譫妄評估 / 免約束方案（醫囑單號與多元知情同意模式置於目標病床正下方）】        -->
+        <!-- ========================================================================================= -->
+        <section id="view-assessment" class="hidden space-y-6">
+            <!-- 頂部目標病床選擇器 ＋ 24hr 約束醫囑單號 ＋ 多元家屬知情同意簽署模式與執行留存關鍵要求 -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-med-300 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-200">
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <label class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+                            <i data-lucide="bed-double" class="w-5 h-5 text-med-600 shrink-0"></i>
+                            <span data-i18n="selectBedLabel">目前評估與處置對象病床：</span>
+                        </label>
+                        <select id="assess-bed-select" onchange="onSelectAssessBed(this.value)" class="min-h-[48px] px-4 py-2 rounded-2xl border-2 border-med-500 bg-med-50 font-black text-sm sm:text-base text-med-950 focus:outline-none">
+                            <option value="01A">01A 床｜陳大明 (68歲 男｜MRN: 882104)</option>
+                            <option value="05B">05B 床｜李美華 (81歲 女｜MRN: 734912)</option>
+                            <option value="02A">02A 床｜張秀英 (75歲 女｜MRN: 551920)</option>
+                            <option value="08C">08C 床｜林志豪 (59歲 男｜MRN: 910443)</option>
+                        </select>
+                    </div>
+                    <span class="px-3 py-1.5 rounded-xl bg-med-50 border border-med-200 text-med-800 font-extrabold text-xs sm:text-sm">
+                        📌 24hr 醫囑單號、簽署模式與留存關鍵紀錄將自動同步寫入電子病歷
+                    </span>
+                </div>
+
+                <!-- 【核心修改 1 & 2】移至目標病床正下方的「24hr 約束醫囑單號」＋「多元知情同意簽署模式」＋「執行與留存紀錄關鍵要求註記」 -->
+                <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border-2 border-indigo-200 space-y-4">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <!-- 醫師 24hr 約束醫囑單號 -->
+                        <div class="lg:col-span-4">
+                            <label class="block text-sm font-black text-slate-800 mb-1.5 flex items-center gap-1.5">
+                                <i data-lucide="file-signature" class="w-4 h-4 text-med-600 shrink-0"></i>
+                                <span>醫師 24hr 約束醫囑單號：</span>
+                            </label>
+                            <input type="text" id="form-order-id" value="ORD-20261125-012" class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border-2 border-slate-300 font-mono text-sm font-black text-slate-900 bg-white focus:border-med-500 focus:outline-none">
+                        </div>
+
+                        <!-- 多元家屬知情同意簽署模式 -->
+                        <div class="lg:col-span-8">
+                            <label class="block text-sm font-black text-slate-800 mb-1.5 flex items-center gap-1.5">
+                                <i data-lucide="shield-check" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                                <span>家屬知情同意簽署模式（含口頭、緊急、數位、紙本、拒絕）：</span>
+                            </label>
+                            <select id="form-consent-mode" onchange="onConsentModeChange()" class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border-2 border-indigo-300 text-sm font-extrabold text-slate-900 bg-white focus:border-indigo-600 focus:outline-none">
+                                <option value="oral">🗣️ 口頭知情同意（電話／床邊說明，待補紙本簽署）</option>
+                                <option value="emergency">🚨 緊急保護性約束（先行啟動並已電話通知家屬）</option>
+                                <option value="digital">📱 數位電子簽章（家屬透過手機/平板線上簽署）</option>
+                                <option value="paper">✍️ 紙本知情同意書（家屬已於床邊親筆簽署）</option>
+                                <option value="refused">❌ 家屬拒絕簽署（改採非約束替代方案並加強陪伴）</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 系統自動帶出之「執行與留存紀錄關鍵要求」臨床規範檢核框 -->
+                    <div id="consent-requirement-box" class="p-3.5 sm:p-4 rounded-2xl bg-indigo-50 border border-indigo-300 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <span id="consent-req-title" class="font-black text-xs sm:text-sm text-indigo-950 flex items-center gap-1.5">
+                                <i data-lucide="clipboard-list" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                                <span>📋【口頭知情同意】執行與留存紀錄關鍵要求：</span>
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-extrabold text-[11px]">病歷法定留存規範</span>
+                        </div>
+                        <p id="consent-req-bullets" class="text-xs sm:text-sm text-indigo-900 font-semibold leading-relaxed">
+                            1. 載明說明對象姓名與親屬關係；2. 詳述告知約束原因、部位、風險及非約束替代方案；3. 記錄通話或床邊口頭說明時間點；4. 執行雙人見證確認（或公務通話紀錄留存）；5. 載明預計補簽紙本知情同意書期限（須於 24 小時內補簽正本並掃描歸檔）。
+                        </p>
+                    </div>
+
+                    <!-- 可編輯補充之病歷留存紀錄註記欄位 + 立即同步寫入病歷按鈕 -->
+                    <div class="space-y-2">
+                        <label class="block text-xs sm:text-sm font-black text-slate-800">
+                            病歷留存紀錄具體註記（系統已自動帶入規範範本，可補充家屬姓名、時間與見證人，並同步寫入病歷）：
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <textarea id="form-consent-note" rows="2" class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-xs sm:text-sm font-bold text-slate-900 bg-white focus:border-med-500 focus:outline-none leading-relaxed"></textarea>
+                            <button type="button" onclick="syncConsentRecordToEmr()" class="min-h-[52px] px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-black text-xs sm:text-sm shadow flex items-center justify-center gap-1.5 shrink-0 transition-all">
+                                <i data-lucide="file-plus-2" class="w-4 h-4 shrink-0"></i>
+                                <span>同步寫入病歷（醫囑＋護理紀錄）</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 雙欄專業臨床工作台 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- 左欄（6 欄）：步驟一 約束前疾病與急性譫妄評估（RASS 0 至 +4）＋ 不宜約束評估報告 -->
+                <div class="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 border-2 border-med-200 shadow-sm space-y-5">
+                    <div class="border-b border-slate-100 pb-3">
+                        <span class="px-2.5 py-1 rounded-lg bg-med-100 text-med-800 text-xs font-black">STEP 1</span>
+                        <h3 class="text-lg sm:text-xl font-black text-slate-900 mt-1" data-i18n="step1Title">步驟一：約束前疾病與急性譫妄評估</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">評估意識躁動、譫妄指標與臨床風險，並確認是否適合執行約束</p>
+                    </div>
+
+                    <!-- 1. RASS 0 至 +4 量表（排除 -1 至 -5 昏迷狀態） -->
+                    <div class="space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-1">
+                            <label class="text-sm sm:text-base font-black text-slate-800" data-i18n="qRassTitle">1. 約束前意識與躁動程度（RASS 量表 0 至 +4）：</label>
+                            <span id="rass-selected-badge" class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 font-black text-xs">+2 分 躁動扯管</span>
+                        </div>
+                        <p class="text-xs text-slate-500 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                            ※ 註：-1 至 -5 鎮靜昏迷狀態不需使用約束；<strong>+4 分（具攻擊性）</strong>時須立即啟動保護性約束。
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2" id="rass-options-grid"></div>
+
+                        <!-- RASS +4 強制啟動防護提示橫幅 -->
+                        <div id="rass-plus4-banner" class="hidden p-3.5 rounded-2xl bg-rose-600 text-white shadow space-y-1">
+                            <p class="font-black text-xs sm:text-sm flex items-center gap-1.5">
+                                <i data-lucide="shield-alert" class="w-5 h-5 shrink-0"></i>
+                                <span>🚨 RASS +4（具高度攻擊/暴力危險）：依臨床安全規範必須立即啟動保護性身體約束並通報醫師！</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 2. 急性譫妄篩檢 (CAM-ICU) 與誘發因子 -->
+                    <div class="space-y-2">
+                        <label class="text-sm sm:text-base font-black text-slate-800">2. 急性譫妄篩檢（CAM-ICU / 4AT）與誘發因子：</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="etiology-options-grid"></div>
+                    </div>
+
+                    <!-- 3. 評估不宜約束／暫緩約束登錄 -->
+                    <div class="p-4 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-2.5">
+                        <div class="font-black text-sm text-amber-950 flex items-center gap-1.5">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                            <span>⚠️ 評估不宜約束／暫緩約束登錄（寫入病歷評估報告）：</span>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <select id="contraindication-reason" class="flex-1 min-h-[46px] px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none">
+                                <option value="雙側肢體嚴重水腫及末梢循環不良，評估不宜執行肢體約束">雙側肢體嚴重水腫及末梢循環不良，評估不宜約束</option>
+                                <option value="約束部位皮膚破損／骨折固定中，評估改採非約束防護">約束部位皮膚破損／骨折固定中，改採非約束防護</option>
+                                <option value="家屬拒絕約束並承諾 24 小時床邊一對一陪伴守護">家屬拒絕約束並承諾 24 小時床邊陪伴守護</option>
+                                <option value="經舒適環境調整後 RASS 降至 0 分，無需執行身體約束">經舒適調整後 RASS 降至 0 分，無需身體約束</option>
+                            </select>
+                            <button type="button" onclick="logContraindicationReport()" class="min-h-[46px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs sm:text-sm whitespace-nowrap shadow-sm transition-all">
+                                登錄不宜約束報告
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右欄（6 欄）：步驟二 細化免約束舒適替代方案（僅保留四大乾淨標題）＋ 步驟三 部位啟動 -->
+                <div class="lg:col-span-6 space-y-6">
+                    <!-- 步驟二：細化免約束舒適替代方案（優先推薦） -->
+                    <div class="bg-emerald-50/90 rounded-3xl p-5 sm:p-6 border-2 border-emerald-300 shadow-sm space-y-3.5">
+                        <div class="border-b border-emerald-200 pb-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-black">STEP 2・優先推薦</span>
+                            <h3 class="text-lg sm:text-xl font-black text-emerald-950 mt-1" data-i18n="step2Title">步驟二：細化免約束舒適替代方案（優先推薦）</h3>
+                            <p class="text-xs sm:text-sm text-emerald-800 font-medium mt-0.5">點選下方對應處置標題，將自動播放 AI 原創輕快結束音（15s）並同步寫入醫囑、知情同意註記與護理紀錄</p>
+                        </div>
+
+                        <div id="comfort-protocols-list" class="space-y-3">
+                            <!-- JS 動態渲染四大乾淨標題與採用按鈕 -->
+                        </div>
+                    </div>
+
+                    <!-- 步驟三：互動式人體部位點選與啟動 2 小時計時 -->
+                    <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-med-200 shadow-sm space-y-4">
+                        <div class="border-b border-slate-100 pb-3 flex items-center justify-between gap-2">
+                            <div>
+                                <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-black">STEP 3・若無效再啟動</span>
+                                <h3 class="text-lg font-black text-slate-900 mt-1" data-i18n="step3Title">步驟三：選擇約束部位並啟動 2 小時計時</h3>
+                            </div>
+                            <span id="selected-parts-badge" class="px-2.5 py-1 rounded-full bg-med-100 text-med-800 font-black text-xs">已選 1 處</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                            <div class="flex flex-col items-center bg-sky-50/70 p-3 rounded-2xl border border-sky-100">
+                                <svg viewBox="0 0 220 260" class="w-40 h-48 select-none">
+                                    <circle cx="110" cy="34" r="19" fill="#CBD5E1" stroke="#94A3B8" stroke-width="2"/>
+                                    <rect x="103" y="52" width="14" height="12" fill="#CBD5E1"/>
+                                    <path id="svg-part-torso" onclick="toggleBodyPart('torso')" class="body-part-zone" d="M80 65 L140 65 L146 140 L74 140 Z" rx="10" fill="#93C5FD" stroke="#3B82F6" stroke-width="2"/>
+                                    <text x="110" y="106" text-anchor="middle" fill="#1E3A8A" font-size="11" font-weight="bold" pointer-events="none">軀幹背心</text>
+
+                                    <g id="svg-part-right-wrist" onclick="toggleBodyPart('right-wrist')" class="body-part-zone">
+                                        <path d="M78 70 L46 145 L60 150 L85 82 Z" fill="#93C5FD" stroke="#3B82F6" stroke-width="2"/>
+                                        <circle cx="52" cy="148" r="11" fill="#38BDF8" stroke="#0284C7" stroke-width="2"/>
+                                        <text x="28" y="172" text-anchor="middle" fill="#0369A1" font-size="11" font-weight="bold">右手腕</text>
+                                    </g>
+
+                                    <g id="svg-part-left-wrist" onclick="toggleBodyPart('left-wrist')" class="body-part-zone">
+                                        <path d="M142 70 L174 145 L160 150 L135 82 Z" fill="#93C5FD" stroke="#3B82F6" stroke-width="2"/>
+                                        <circle cx="168" cy="148" r="11" fill="#38BDF8" stroke="#0284C7" stroke-width="2"/>
+                                        <text x="192" y="172" text-anchor="middle" fill="#0369A1" font-size="11" font-weight="bold">左手腕</text>
+                                    </g>
+
+                                    <g id="svg-part-right-ankle" onclick="toggleBodyPart('right-ankle')" class="body-part-zone">
+                                        <path d="M78 142 L104 142 L100 238 L78 238 Z" fill="#93C5FD" stroke="#3B82F6" stroke-width="2"/>
+                                        <rect x="74" y="228" width="29" height="14" rx="7" fill="#38BDF8" stroke="#0284C7" stroke-width="2"/>
+                                        <text x="68" y="255" text-anchor="middle" fill="#0369A1" font-size="11" font-weight="bold">右腳踝</text>
+                                    </g>
+
+                                    <g id="svg-part-left-ankle" onclick="toggleBodyPart('left-ankle')" class="body-part-zone">
+                                        <path d="M116 142 L142 142 L142 238 L120 238 Z" fill="#93C5FD" stroke="#3B82F6" stroke-width="2"/>
+                                        <rect x="117" y="228" width="29" height="14" rx="7" fill="#38BDF8" stroke="#0284C7" stroke-width="2"/>
+                                        <text x="152" y="255" text-anchor="middle" fill="#0369A1" font-size="11" font-weight="bold">左腳踝</text>
+                                    </g>
+                                </svg>
+                                <span class="text-xs font-bold text-slate-500 mt-1">點擊人體圖示選取約束部位</span>
+                            </div>
+
+                            <div class="space-y-3">
+                                <div class="grid grid-cols-2 gap-2" id="body-part-btn-list"></div>
+                                <button type="button" onclick="confirmStartOrSwitchRestraint()" class="w-full min-h-[54px] px-4 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-98 text-white font-black text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all">
+                                    <span>🚨</span>
+                                    <span>啟動 2 小時約束計時（AI緊張音15s）</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================================================= -->
+        <!-- 【分頁三：電子病歷（醫囑＋護理紀錄）—— 完整呈現 24hr 醫囑單號、簽署模式與執行留存關鍵要求】  -->
+        <!-- ========================================================================================= -->
+        <section id="view-emr" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-med-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black text-slate-900" data-i18n="emrHeaderTitle">電子病歷交班與身體約束使用紀錄（醫囑＋護理紀錄）</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">完整記錄 24hr 約束醫囑單號、家屬知情同意簽署模式（口頭／緊急／數位／紙本）、執行與留存紀錄關鍵要求、暫停時長與部位輪替</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="exportEmrCsv()" class="min-h-[48px] px-4 py-2 rounded-2xl bg-safe-600 hover:bg-safe-700 text-white font-extrabold text-xs sm:text-sm shadow flex items-center gap-1.5 transition-all">
+                        <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+                        <span>匯出交班 CSV 報表</span>
+                    </button>
+                    <button onclick="copyAllEmrText()" class="min-h-[48px] px-4 py-2 rounded-2xl bg-med-600 hover:bg-med-700 text-white font-extrabold text-xs sm:text-sm shadow flex items-center gap-1.5 transition-all">
+                        <i data-lucide="copy" class="w-4 h-4 shrink-0"></i>
+                        <span>一鍵複製全部交班紀錄</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 病歷時間軸卡片列表 -->
+            <div id="emr-records-grid" class="space-y-6">
+                <!-- 由 JS 動態渲染 -->
+            </div>
+        </section>
+
+        <!-- ========================================================================================= -->
+        <!-- 【分頁四：產品規格與實證企劃總覽】                                                          -->
+        <!-- ========================================================================================= -->
+        <section id="view-specs" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-3xl border border-med-200 shadow-sm space-y-4">
+                <h2 class="text-2xl font-black text-slate-900">一、臨床痛點與智能解決方案對比</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-black">傳統臨床痛點</span>
+                        <h3 class="font-black text-base text-slate-900">缺乏 2 小時精準鬆綁提醒與受壓皮膚追蹤</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">忙碌班別易延遲鬆綁評估，且缺乏系統化的 5P 末梢循環、受壓皮膚（紅斑、水腫、破皮、水泡、壓傷）與 10–15 分鐘撤除時機檢核紀錄。</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-med-50 border border-med-200 space-y-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-safe-100 text-safe-800 text-xs font-black">智能 APP 創新解決方案</span>
+                        <h3 class="font-black text-base text-med-950">2 小時循環計時・AI 雙情境音效・一鍵病歷同步</h3>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">結合 RASS 0 至 +4 分級評估、免約束舒適方案優先推薦、24hr 醫囑單號與知情同意留存規範，以及 15 秒 AI 原創無版權雙模式提示音，全面守護病人安全。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl border border-med-200 shadow-sm space-y-3">
+                <h2 class="text-xl font-black text-slate-900">二、鬆綁 10–15 分鐘評估與撤除臨床規範摘要</h2>
+                <ul class="space-y-2 text-xs sm:text-sm text-slate-700 font-medium list-disc pl-5">
+                    <li><strong>5P 末梢循環＋受壓皮膚檢視：</strong>每次鬆綁必檢視手腕、腳踝或胸部受壓皮膚，確認有無發紅（按壓不褪色紅斑）、水腫、破皮、水泡或壓傷。</li>
+                    <li><strong>觀察意識與合作度：</strong>利用鬆綁的 10–15 分鐘與病人溝通並測試定向感與配合度。</li>
+                    <li><strong>撤除時機決策：</strong>若病人意識轉清、情緒平穩，能理解指令且不再出現拉扯管路或衝動下床的行為，應直接終止約束（並通知醫師開立停止醫囑），不需再重新綁回。</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== MODAL 1: 2 小時循環評估與更換部位彈窗（含 5P＋受壓皮膚＋10–15分鐘撤除時機評估） ==================== -->
+    <div id="modal-assessment-5p" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-2xl rounded-3xl p-5 sm:p-6 shadow-2xl border-2 border-med-200 space-y-4 my-auto max-h-[94vh] overflow-y-auto">
+            <div class="flex items-start justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-black">2 小時循環鬆綁評估・5P＋受壓皮膚＋撤除時機</span>
+                    <h3 id="modal-5p-title" class="text-xl font-black text-slate-900 mt-1">01A 床｜陳大明</h3>
+                    <p id="modal-5p-sub" class="text-xs sm:text-sm text-slate-500 mt-0.5">目前約束部位：右手腕</p>
+                </div>
+                <button onclick="close5pModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-600">✕</button>
+            </div>
+
+            <!-- 1. 末梢循環 5P 檢核 ＋ 檢視受壓皮膚 -->
+            <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 space-y-3">
+                <div class="font-black text-sm text-sky-950">1. 鬆綁後身體評估：5P 末梢循環 ＋ 檢視受壓皮膚</div>
+                <div class="grid grid-cols-2 gap-2 text-xs sm:text-sm font-bold">
+                    <label class="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-sky-100">
+                        <input type="checkbox" id="chk-5p-color" checked onchange="evaluateRemovalReadiness()" class="w-4 h-4 accent-sky-600"> 膚色紅潤無發紺 (Pallor)
+                    </label>
+                    <label class="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-sky-100">
+                        <input type="checkbox" id="chk-5p-pulse" checked onchange="evaluateRemovalReadiness()" class="w-4 h-4 accent-sky-600"> 末梢脈搏搏動正常 (Pulse)
+                    </label>
+                    <label class="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-sky-100">
+                        <input type="checkbox" id="chk-5p-warm" checked onchange="evaluateRemovalReadiness()" class="w-4 h-4 accent-sky-600"> 肢端溫暖無冰冷麻木 (Polar/Paresthesia)
+                    </label>
+                    <label class="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-sky-100">
+                        <input type="checkbox" id="chk-5p-loose" checked onchange="evaluateRemovalReadiness()" class="w-4 h-4 accent-sky-600"> 束帶可容納 1–2 指幅鬆緊度
+                    </label>
+                </div>
+
+                <!-- 檢視受壓皮膚（觀察原本被約束帶包覆的手腕、腳踝或胸部皮膚） -->
+                <div class="p-3 rounded-xl bg-white border border-sky-200 space-y-2">
+                    <div class="text-xs font-black text-slate-800">
+                        🔍 檢視受壓皮膚（觀察原本被約束帶包覆的手腕、腳踝或胸部皮膚，檢查有無發紅／按壓不褪色的紅斑、水腫、破皮、水泡或壓傷）：
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-extrabold">
+                        <label class="flex items-center gap-1.5 p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 cursor-pointer">
+                            <input type="checkbox" id="skin-intact" checked onchange="onToggleSkinIntact(this.checked)" class="w-4 h-4 accent-emerald-600"> ✅ 皮膚完整無異常
+                        </label>
+                        <label class="flex items-center gap-1.5 p-2 rounded-lg bg-rose-50/70 border border-rose-200 text-rose-900 cursor-pointer">
+                            <input type="checkbox" class="skin-issue-chk w-4 h-4 accent-rose-600" value="發紅（按壓不褪色的紅斑）" onchange="onToggleSkinIssue()"> 發紅（按壓不褪色紅斑）
+                        </label>
+                        <label class="flex items-center gap-1.5 p-2 rounded-lg bg-rose-50/70 border border-rose-200 text-rose-900 cursor-pointer">
+                            <input type="checkbox" class="skin-issue-chk w-4 h-4 accent-rose-600" value="局部水腫" onchange="onToggleSkinIssue()"> 局部水腫
+                        </label>
+                        <label class="flex items-center gap-1.5 p-2 rounded-lg bg-rose-50/70 border border-rose-200 text-rose-900 cursor-pointer">
+                            <input type="checkbox" class="skin-issue-chk w-4 h-4 accent-rose-600" value="表皮破皮" onchange="onToggleSkinIssue()"> 表皮破皮
+                        </label>
+                        <label class="flex items-center gap-1.5 p-2 rounded-lg bg-rose-50/70 border border-rose-200 text-rose-900 cursor-pointer">
+                            <input type="checkbox" class="skin-issue-chk w-4 h-4 accent-rose-600" value="水泡" onchange="onToggleSkinIssue()"> 水泡
+                        </label>
+                        <label class="flex items-center gap-1.5 p-2 rounded-lg bg-rose-50/70 border border-rose-200 text-rose-900 cursor-pointer">
+                            <input type="checkbox" class="skin-issue-chk w-4 h-4 accent-rose-600" value="壓傷" onchange="onToggleSkinIssue()"> 壓傷
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 重新評估約束必要性（撤除時機：鬆綁 10–15 分鐘觀察） -->
+            <div class="p-4 rounded-2xl bg-emerald-50/90 border-2 border-emerald-300 space-y-2.5">
+                <div class="font-black text-sm text-emerald-950">2. 重新評估約束必要性（撤除時機・利用鬆綁 10–15 分鐘觀察）</div>
+                <div class="space-y-2 text-xs sm:text-sm font-bold text-slate-800">
+                    <label class="flex items-start gap-2.5 bg-white p-3 rounded-xl border border-emerald-200 cursor-pointer">
+                        <input type="checkbox" id="chk-eval-orientation" onchange="evaluateRemovalReadiness()" class="w-4 h-4 mt-0.5 accent-emerald-600 shrink-0">
+                        <span><strong>觀察意識與合作度：</strong>利用鬆綁的 10–15 分鐘，與病人溝通並測試其定向感與配合度良好。</span>
+                    </label>
+                    <label class="flex items-start gap-2.5 bg-white p-3 rounded-xl border border-emerald-200 cursor-pointer">
+                        <input type="checkbox" id="chk-eval-risk" onchange="evaluateRemovalReadiness()" class="w-4 h-4 mt-0.5 accent-emerald-600 shrink-0">
+                        <span><strong>評估自拔管路／跌倒風險：</strong>病人意識轉清、情緒平穩，能理解指令且不再出現拉扯管路或衝動下床的行為。</span>
+                    </label>
+                </div>
+
+                <!-- 符合撤除時機即時臨床決策提示框 -->
+                <div id="removal-ready-banner" class="hidden p-3 rounded-xl bg-safe-600 text-white text-xs sm:text-sm font-black shadow">
+                    ✅ 符合撤除時機：病人意識轉清、情緒平穩且能理解指令，無拉扯管路或衝動下床行為，應直接終止約束（並通知醫師開立停止醫囑），不需再重新綁回！
+                </div>
+            </div>
+
+            <!-- 3. 終止原部位約束並更換新部位 -->
+            <div class="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-200 space-y-2">
+                <div class="font-black text-xs sm:text-sm text-indigo-950">3. 若仍需保護性約束：終止原部位約束並更換新部位（重計時 2 小時）</div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <select id="rotate-target-part" class="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-indigo-300 bg-white font-bold text-sm text-slate-800">
+                        <option value="左手腕">更換為：左手腕（2 小時）</option>
+                        <option value="右手腕">更換為：右手腕（2 小時）</option>
+                        <option value="左腳踝">更換為：左腳踝（2 小時）</option>
+                        <option value="右腳踝">更換為：右腳踝（2 小時）</option>
+                        <option value="軀幹背心">更換為：軀幹背心（2 小時）</option>
+                    </select>
+                    <button type="button" onclick="execute5pAction('rotate')" class="min-h-[44px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs sm:text-sm whitespace-nowrap">
+                        🔄 終止原部位並換新部位
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. 三大決策按鈕 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <button type="button" onclick="execute5pAction('pause')" class="min-h-[56px] px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm shadow-sm">
+                    ⏸ 暫停計時<br><span class="text-xs font-bold opacity-90">鬆綁 10–15 分鐘觀察中</span>
+                </button>
+                <button type="button" onclick="execute5pAction('restart')" class="min-h-[56px] px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm shadow-sm">
+                    🔁 維持原部位<br><span class="text-xs font-bold opacity-90">續計時 2 小時</span>
+                </button>
+                <button type="button" onclick="execute5pAction('release')" class="min-h-[56px] px-3 py-2 rounded-xl bg-safe-600 hover:bg-safe-700 text-white font-black text-xs sm:text-sm shadow-sm leading-tight">
+                    🎶 直接終止約束・不需綁回<br><span class="text-[11px] font-bold opacity-95">通知醫師停醫囑＋AI輕快音15s</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: 床邊 QR Code 掃描彈窗 ==================== -->
+    <div id="modal-qr" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-med-200 space-y-4 text-center">
+            <div class="flex justify-between items-center">
+                <span class="px-3 py-1 rounded-full bg-med-100 text-med-800 text-xs font-black">床邊 QR Code 一掃即開</span>
+                <button onclick="closeQrModal()" class="w-8 h-8 rounded-full bg-slate-100 font-black text-slate-600">✕</button>
+            </div>
+            <div class="w-44 h-44 mx-auto rounded-2xl bg-slate-900 text-white flex flex-col items-center justify-center p-4 border-4 border-med-400 shadow-inner">
+                <div class="text-5xl mb-2">📲</div>
+                <div class="text-xs font-bold text-med-300">模擬掃描床頭條碼</div>
+                <div class="text-sm font-black mt-1">3 秒快速定位病床</div>
+            </div>
+            <p class="text-sm text-slate-600 font-medium">請選擇要模擬掃描的床頭 QR Code：</p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="quickScanBed('01A')" class="p-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 font-black text-sky-900 text-sm">掃描 01A 陳大明</button>
+                <button onclick="quickScanBed('05B')" class="p-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 font-black text-amber-900 text-sm">掃描 05B 李美華</button>
+                <button onclick="quickScanBed('02A')" class="p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 font-black text-emerald-900 text-sm">掃描 02A 張秀英</button>
+                <button onclick="quickScanBed('08C')" class="p-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 font-black text-rose-900 text-sm">掃描 08C 林志豪</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 1. 五國語系字典 ====================
+        const i18nDict = {
+            zh: {
+                appTitle: "鬆綁計時器智能 APP",
+                groupBadge: "護理專題・第二組",
+                appSubtitle: "在確保病人安全下，降低身體約束並提升舒適度",
+                btnFateTone: "開始音(AI緊張15s)",
+                btnOdeTone: "結束音(AI輕快15s)",
+                btnQrQuick: "床邊 QR 掃描",
+                btnStopAudio: "停止",
+                tabDashboard: "1. 臨床監測儀表板（多床看板）",
+                tabAssessment: "2. 約束前譫妄評估 / 免約束方案",
+                tabEmr: "3. 電子病歷（醫囑＋護理紀錄）",
+                tabSpecs: "4. 產品規格與實證企劃總覽",
+                kpiActive: "目前約束中床位",
+                kpiPaused: "達 2hr 評估 / 暫停中",
+                kpiPausedUnit: "床需優先評估",
+                kpiReleased: "成功改採免約束方案",
+                kpiComfortUnit: "舒適替代照護",
+                kpiCycleRule: "標準鬆綁評估循環",
+                btnNewAssess: "＋ 新增評估",
+                wardBoardTitle: "病房即時鬆綁進度看板（2 小時循環基準）",
+                selectBedLabel: "目前評估與處置對象病床：",
+                step1Title: "步驟一：約束前疾病與急性譫妄評估",
+                qRassTitle: "1. 約束前意識與躁動程度（RASS 量表 0 至 +4）：",
+                step2Title: "步驟二：細化免約束舒適替代方案（優先推薦）",
+                step3Title: "步驟三：選擇約束部位並啟動 2 小時計時",
+                emrHeaderTitle: "電子病歷交班與身體約束使用紀錄（醫囑＋護理紀錄）"
+            },
+            en: {
+                appTitle: "Release Timer Smart APP",
+                groupBadge: "Nursing Capstone・Group 2",
+                appSubtitle: "Reducing Physical Restraints & Enhancing Comfort Safely",
+                btnFateTone: "Start Tone (Fate 15s)",
+                btnOdeTone: "End Tone (Ode 15s)",
+                btnQrQuick: "Bedside QR Scan",
+                btnStopAudio: "Stop",
+                tabDashboard: "1. Clinical Monitoring Board",
+                tabAssessment: "2. Pre-Restraint & Non-Restraint",
+                tabEmr: "3. EMR (Orders & Nursing Notes)",
+                tabSpecs: "4. Product Specs & Evidence",
+                kpiActive: "Active Restrained Beds",
+                kpiPaused: "Due 2hr / Paused Beds",
+                kpiPausedUnit: "Priority Assessment",
+                kpiReleased: "Non-Restraint Adopted",
+                kpiComfortUnit: "Comfort Care",
+                kpiCycleRule: "Standard Release Cycle",
+                btnNewAssess: "+ New Assess",
+                wardBoardTitle: "Real-Time Ward Release Progress Board (2-Hour Cycle)",
+                selectBedLabel: "Target Patient Bed:",
+                step1Title: "Step 1: Pre-Restraint Delirium & Agitation Assessment",
+                qRassTitle: "1. Pre-Restraint Agitation Level (RASS 0 to +4):",
+                step2Title: "Step 2: Non-Restraint Comfort Alternatives (Priority)",
+                step3Title: "Step 3: Select Restraint Site & Start 2-Hour Timer",
+                emrHeaderTitle: "EMR Handover & Restraint Records (Orders + Nursing Notes)"
+            },
+            id: {
+                appTitle: "Aplikasi Pintar Pengatur Waktu Lepas",
+                groupBadge: "Proyek Keperawatan・Kelompok 2",
+                appSubtitle: "Mengurangi Pengekangan Fisik & Meningkatkan Kenyamanan Pasien",
+                btnFateTone: "Suara Mulai (15d)",
+                btnOdeTone: "Suara Selesai (15d)",
+                btnQrQuick: "Pindai QR",
+                btnStopAudio: "Hentikan",
+                tabDashboard: "1. Dasbor Pemantauan Klinis",
+                tabAssessment: "2. Evaluasi Delirium / Tanpa Kekang",
+                tabEmr: "3. Rekam Medis (Instruksi & Catatan)",
+                tabSpecs: "4. Spesifikasi & Bukti Klinis",
+                kpiActive: "Tempat Tidur Dikekang",
+                kpiPaused: "Evaluasi 2 Jam / Dijeda",
+                kpiPausedUnit: "Prioritas Evaluasi",
+                kpiReleased: "Solusi Tanpa Pengekangan",
+                kpiComfortUnit: "Perawatan Nyaman",
+                kpiCycleRule: "Siklus Evaluasi Standar",
+                btnNewAssess: "+ Evaluasi Baru",
+                wardBoardTitle: "Papan Pemantauan Lepas Pengekangan (Siklus 2 Jam)",
+                selectBedLabel: "Pilih Tempat Tidur Pasien:",
+                step1Title: "Langkah 1: Penilaian Delirium Akut & Agitasi",
+                qRassTitle: "1. Tingkat Agitasi Sebelum Kekang (RASS 0 s/d +4):",
+                step2Title: "Langkah 2: Alternatif Nyaman Tanpa Pengekangan",
+                step3Title: "Langkah 3: Pilih Bagian Tubuh & Mulai Timer 2 Jam",
+                emrHeaderTitle: "Serah Terima Rekam Medis (Instruksi & Catatan Perawat)"
+            },
+            vi: {
+                appTitle: "Ứng Dụng Hẹn Giờ Tháo Cố Định Thông Minh",
+                groupBadge: "Đề Tài Điều Dưỡng・Nhóm 2",
+                appSubtitle: "Giảm Cố Định Cơ Thể & Tăng Sự Thoải Mái An Toàn",
+                btnFateTone: "Nhạc Bắt Đầu (15s)",
+                btnOdeTone: "Nhạc Kết Thúc (15s)",
+                btnQrQuick: "Quét QR Giường",
+                btnStopAudio: "Dừng",
+                tabDashboard: "1. Bảng Theo Dõi Lâm Sàng",
+                tabAssessment: "2. Đánh Giá Sảng / Không Cố Định",
+                tabEmr: "3. Bệnh Án Điện Tử (Y Lệnh & Chăm Sóc)",
+                tabSpecs: "4. Thông Số & Bằng Chứng",
+                kpiActive: "Giường Đang Cố Định",
+                kpiPaused: "Đủ 2 Giờ / Đang Tạm Dừng",
+                kpiPausedUnit: "Cần Đánh Giá",
+                kpiReleased: "Áp Dụng Không Cố Định",
+                kpiComfortUnit: "Chăm Sóc Thoải Mái",
+                kpiCycleRule: "Chu Kỳ Đánh Giá Chuẩn",
+                btnNewAssess: "+ Đánh Giá Mới",
+                wardBoardTitle: "Bảng Tiến Độ Tháo Cố Định Thời Gian Thực (2 Giờ)",
+                selectBedLabel: "Chọn Giường Bệnh Nhân:",
+                step1Title: "Bước 1: Đánh Giá Sảng Cấp & Kích Động Trước Cố Định",
+                qRassTitle: "1. Mức Độ Kích Động (RASS 0 đến +4):",
+                step2Title: "Bước 2: Giải Pháp Thoải Mái Không Cố Định (Ưu Tiên)",
+                step3Title: "Bước 3: Chọn Vị Trí Cố Định & Bắt Đầu Đếm 2 Giờ",
+                emrHeaderTitle: "Bàn Giao Bệnh Án Điện Tử (Y Lệnh + Phiếu Điều Dưỡng)"
+            },
+            tl: {
+                appTitle: "Smart Restraint Release Timer APP",
+                groupBadge: "Nursing Project・Grupo 2",
+                appSubtitle: "Pagbabawas ng Physical Restraint at Pagpapabuti ng Ginhawa",
+                btnFateTone: "Tunog sa Simula (15s)",
+                btnOdeTone: "Tunog sa Wakas (15s)",
+                btnQrQuick: "Bedside QR Scan",
+                btnStopAudio: "Itigil",
+                tabDashboard: "1. Clinical Monitoring Board",
+                tabAssessment: "2. Pre-Restraint / Non-Restraint",
+                tabEmr: "3. EMR Handover (Orders & Notes)",
+                tabSpecs: "4. Specs at Klinikal na Ebidensya",
+                kpiActive: "Mga Kamang May Restraint",
+                kpiPaused: "2-Oras Evaluation / Naka-pause",
+                kpiPausedUnit: "Unahin ang Pagsusuri",
+                kpiReleased: "Gumamit ng Non-Restraint",
+                kpiComfortUnit: "Comfort Care",
+                kpiCycleRule: "Standard Release Cycle",
+                btnNewAssess: "+ Bagong Pagsusuri",
+                wardBoardTitle: "Real-Time Ward Release Board (2-Oras na Siklo)",
+                selectBedLabel: "Piliin ang Kama ng Pasyente:",
+                step1Title: "Hakbang 1: Pre-Restraint Delirium & Agitation Assessment",
+                qRassTitle: "1. Antas ng Pagkabalisa (RASS 0 hanggang +4):",
+                step2Title: "Hakbang 2: Mga Alternatibong Walang Restraint (Prayoridad)",
+                step3Title: "Hakbang 3: Piliin ang Bahagi & Simulan ang 2 Oras",
+                emrHeaderTitle: "EMR Handover (Doctor Orders + Nursing Notes)"
+            }
+        };
+
+        // ==================== 2. 知情同意簽署模式「執行與留存紀錄關鍵要求」規範庫 ====================
+        const consentModeSpecs = {
+            oral: {
+                label: "🗣️ 口頭知情同意（電話／床邊說明，待補紙本簽署）",
+                shortLabel: "口頭知情同意（待補簽）",
+                reqTitle: "📋【口頭知情同意】執行與留存紀錄關鍵要求：",
+                reqBullets: "1. 載明說明對象姓名與親屬關係；2. 詳述告知約束原因、部位、風險及非約束替代方案；3. 記錄通話或床邊口頭說明時間點；4. 執行雙人見證確認（或公務通話紀錄留存）；5. 載明預計補簽紙本知情同意書期限（須於 24 小時內補簽正本並掃描歸檔）。",
+                defaultTemplate: "【口頭知情同意留存紀錄】說明對象：長子陳先生（關係：家屬緊急聯絡人）｜告知內容：已詳述約束原因、固定部位、末梢循環風險及替代方案｜說明時間：08:00 病房公務電話說明取得同意｜見證與留存：護理師雙人確認並留存通話紀錄｜補簽追蹤：預計今日 14:00 探病時補簽紙本知情同意書並掃描歸檔。"
+            },
+            emergency: {
+                label: "🚨 緊急保護性約束（先行啟動並已電話通知家屬）",
+                shortLabel: "緊急保護性約束（已電告）",
+                reqTitle: "🚨【緊急保護性約束】執行與留存紀錄關鍵要求：",
+                reqBullets: "1. 載明危及病人或他人生命安全之緊急具體事由（如 RASS +4 攻擊/自拔維生管路）；2. 記錄緊急啟動約束時間；3. 記錄醫師口頭/緊急醫囑開立時間（須於規定時限內補開正式醫囑）；4. 載明事後即時通知家屬之時間與對象；5. 追蹤家屬到院補簽知情同意書。",
+                defaultTemplate: "【緊急保護性約束留存紀錄】緊急事由：病人 RASS +4 具高度攻擊性並試圖自拔維生管路，危及生命安全｜啟動與醫囑：07:00 緊急啟動保護性約束並通報值班醫師開立緊急醫囑（將於時限內補開正式醫囑）｜事後告知：07:02 立即致電配偶林太太說明處置原因並取得理解，預計今日中午到院補簽紙本同意書。"
+            },
+            digital: {
+                label: "📱 數位電子簽章（家屬透過手機/平板線上簽署）",
+                shortLabel: "數位電子簽章（已完成）",
+                reqTitle: "📱【數位電子簽章】執行與留存紀錄關鍵要求：",
+                reqBullets: "1. 載明線上簽署家屬姓名與親屬關係；2. 留存電子簽章時間戳記與身分驗證紀錄於電子病歷系統；3. 確認家屬已完整閱覽身體約束說明書與替代方案內容。",
+                defaultTemplate: "【數位電子簽章留存紀錄】簽署人：配偶王先生｜閱覽確認：已線上閱覽約束必要性、部位風險與替代方案說明｜系統留存：電子簽章時間戳記與驗證碼已自動歸檔至電子病歷同意書專區。"
+            },
+            paper: {
+                label: "✍️ 紙本知情同意書（家屬已於床邊親筆簽署）",
+                shortLabel: "紙本知情同意書（已親簽）",
+                reqTitle: "✍️【紙本知情同意書】執行與留存紀錄關鍵要求：",
+                reqBullets: "1. 載明親筆簽署家屬姓名與親屬關係；2. 記錄床邊說明與簽署日期時間；3. 確認同意書欄位完整（含約束部位、期限與風險告知）並將紙本正本掃描上傳電子病歷歸檔留存。",
+                defaultTemplate: "【紙本知情同意書留存紀錄】簽署人：女兒李小姐｜簽署情形：已於床邊完整說明約束原因、部位與風險並由家屬親筆簽署｜歸檔留存：紙本正本已核對無誤並掃描上傳電子病歷系統歸檔。"
+            },
+            refused: {
+                label: "❌ 家屬拒絕簽署（改採非約束替代方案並加強陪伴）",
+                shortLabel: "家屬拒絕簽署（改免約束）",
+                reqTitle: "❌【家屬拒絕簽署】執行與留存紀錄關鍵要求：",
+                reqBullets: "1. 詳實記錄家屬拒絕約束之原因及醫療團隊已告知不約束之潛在風險（如自拔管路、跌倒）；2. 留存家屬親筆簽署拒絕聲明或雙人見證拒絕紀錄；3. 立即啟動非約束舒適替代方案並確認家屬 24 小時床邊陪伴守護責任。",
+                defaultTemplate: "【家屬拒絕約束留存紀錄】拒絕說明：已向家屬完整告知不約束之自拔管路與跌倒風險，家屬仍表示拒絕身體約束（已完成雙人見證紀錄留存）｜替代照護：立即轉採免約束舒適替代方案，並由家屬簽認 24 小時床邊一對一陪伴守護。"
+            }
+        };
+
+        // ==================== 3. 臨床病床即時資料與時間軸病歷 ====================
+        const TWO_HOURS_SEC = 7200;
+        let currentLang = 'zh';
+        let activeAssessBedId = '01A';
+        let selectedRass = 2;
+        let selectedEtiologies = new Set(['CAM-ICU 陽性（急性意識波動/注意力不集中）', '存在重要維生管路（NG / Foley / CVC / ETT）']);
+        let selectedBodyParts = new Set(['right-wrist']);
+        let active5pBedId = '01A';
+
+        let patients = [
+            {
+                id: '01A',
+                bed: '01A',
+                name: '陳大明',
+                ageGender: '68歲 男',
+                mrn: '882104',
+                diagnosis: '肺炎併急性呼吸衰竭（插管使用呼吸器）',
+                tubes: '氣管內管 (ETT 7.5Fr)、鼻胃管 (NG 16Fr)',
+                orderNo: 'ORD-20261125-012',
+                consentModeKey: 'oral',
+                consentNote: '【口頭知情同意留存紀錄】說明對象：長子陳先生（關係：家屬緊急聯絡人）｜告知內容：已詳述約束原因、固定部位、末梢循環風險及替代方案｜說明時間：08:00 病房公務電話說明取得同意｜見證與留存：護理師雙人確認並留存通話紀錄｜補簽追蹤：預計今日 14:00 探病時補簽紙本知情同意書並掃描歸檔。',
+                status: 'running',
+                parts: ['右手腕'],
+                remainingSeconds: 4920,
+                pausedAtMs: null,
+                startTimeStr: '08:00',
+                endTimeStr: '10:00',
+                rassBefore: '+3（非常躁動）',
+                rassNow: '+1（焦慮不安）',
+                records: [
+                    {
+                        time: '06:00',
+                        badge: '啟動約束 2 小時',
+                        badgeColor: 'rose',
+                        orderText: '醫囑單號 ORD-20261125-012：依保護性約束醫囑，啟動【右腳踝】保護性身體約束，每 2 小時執行鬆綁與末梢循環評估。知情同意模式：口頭知情同意（電話／床邊說明，待補紙本簽署）。',
+                        nursingNote: '約束前評估 RASS +3 分（非常躁動，多次企圖拔除氣管內管），CAM-ICU 陽性。【口頭知情同意留存紀錄】已與長子陳先生電話詳述約束原因、部位、風險及替代方案取得口頭同意，護理師雙人確認留存通話紀錄，預計 14:00 探病補簽紙本同意書歸檔。06:00 啟動右腳踝約束（預計至 08:00），束帶保留 2 指幅，足背動脈搏動強、膚色紅潤。'
+                    },
+                    {
+                        time: '08:00',
+                        badge: '終止並更換部位',
+                        badgeColor: 'indigo',
+                        orderText: '醫囑變更（ORD-20261125-012）：終止【右腳踝】約束（滿 2 小時），改行【右手腕】保護性身體約束 2 小時（08:00–10:00）。',
+                        nursingNote: '08:00 解除右腳踝約束並活動關節，皮膚完整無壓紅；因上肢仍頻繁伸向氣管內管，依醫囑改為右手腕保護性約束 2 小時（至 10:00），RASS 降至 +1 分，末梢循環 5P 正常。'
+                    }
+                ]
+            },
+            {
+                id: '05B',
+                bed: '05B',
+                name: '李美華',
+                ageGender: '81歲 女',
+                mrn: '734912',
+                diagnosis: '泌尿道感染併急性譫妄（Acute Delirium）',
+                tubes: '留置導尿管 (Foley 14Fr)、左手靜脈留置針',
+                orderNo: 'ORD-20261125-045',
+                consentModeKey: 'paper',
+                consentNote: '【紙本知情同意書留存紀錄】簽署人：女兒李小姐｜簽署情形：已於床邊完整說明約束原因、部位與風險並由家屬親筆簽署｜歸檔留存：紙本正本已核對無誤並掃描上傳電子病歷系統歸檔。',
+                status: 'paused',
+                parts: ['左手腕'],
+                remainingSeconds: 2100,
+                pausedAtMs: Date.now() - 8 * 60000,
+                startTimeStr: '07:30',
+                endTimeStr: '09:30',
+                rassBefore: '+2（躁動扯管）',
+                rassNow: '0（清醒平靜）',
+                records: [
+                    {
+                        time: '07:30',
+                        badge: '啟動約束 2 小時',
+                        badgeColor: 'rose',
+                        orderText: '醫囑單號 ORD-20261125-045：啟動【左手腕】保護性身體約束 2 小時（07:30–09:30）。知情同意模式：紙本知情同意書（家屬已於床邊親筆簽署）。',
+                        nursingNote: '約束前評估 RASS +2 分，夜間譫妄躁動頻繁拉扯導尿管。【紙本知情同意書留存紀錄】女兒李小姐已於床邊親筆簽署並掃描正本上傳電子病歷歸檔。07:30 啟動左手腕約束，束帶鬆緊度適中（2 指幅），末梢溫暖。'
+                    },
+                    {
+                        time: '08:55',
+                        badge: '暫停計時評估中',
+                        badgeColor: 'amber',
+                        orderText: '醫囑執行（ORD-20261125-045）：暫停約束計時，執行階段性鬆綁觀察與舒適照護評估。',
+                        nursingNote: '08:55 暫停左手腕約束計時並解開束帶，協助翻身及檢查導尿管固定無牽扯，病人情緒轉趨平穩（RASS 0 分），持續床邊觀察中。'
+                    }
+                ]
+            },
+            {
+                id: '02A',
+                bed: '02A',
+                name: '張秀英',
+                ageGender: '75歲 女',
+                mrn: '551920',
+                diagnosis: '慢性阻塞性肺病急性發作（COPD AE）',
+                tubes: '鼻胃管 (NG 16Fr)、右手靜脈留置針',
+                orderNo: 'ORD-20261125-008',
+                consentModeKey: 'digital',
+                consentNote: '【數位電子簽章留存紀錄】簽署人：配偶王先生｜閱覽確認：已線上閱覽約束必要性、部位風險與替代方案說明｜系統留存：電子簽章時間戳記與驗證碼已自動歸檔至電子病歷同意書專區。',
+                status: 'comfort',
+                parts: [],
+                remainingSeconds: 0,
+                pausedAtMs: null,
+                startTimeStr: '--:--',
+                endTimeStr: '--:--',
+                rassBefore: '+2（躁動不安）',
+                rassNow: '0（清醒平靜）',
+                records: [
+                    {
+                        time: '06:00',
+                        badge: '啟動約束 2 小時',
+                        badgeColor: 'rose',
+                        orderText: '醫囑單號 ORD-20261125-008：啟動【右腳踝】保護性身體約束 2 小時（06:00–08:00）。知情同意模式：數位電子簽章（家屬透過手機/平板線上簽署）。',
+                        nursingNote: '約束前評估 RASS +2 分，低血氧期間頻繁試圖起身離床。【數位電子簽章留存紀錄】配偶王先生已完成線上數位簽章，時間戳記與驗證碼已歸檔電子病歷。06:00 啟動右腳踝約束，末梢循環正常。'
+                    },
+                    {
+                        time: '08:00',
+                        badge: '終止並改免約束',
+                        badgeColor: 'emerald',
+                        orderText: '醫囑停止約束（ORD-20261125-008）：終止【右腳踝】約束（滿 2 小時），改採免約束替代方案「3. 長期臥床姿勢不適與壓傷風險（精準減壓枕位）」。',
+                        nursingNote: '08:00 解除右腳踝約束並播放完成提示音（快樂頌 15s）。改採免約束替代方案「3. 長期臥床姿勢不適與壓傷風險（精準減壓枕位）」，約束後 RASS 由 +2 降至 0 分，皮膚完整無紅腫，病人可安穩休息。'
+                    }
+                ]
+            },
+            {
+                id: '08C',
+                bed: '08C',
+                name: '林志豪',
+                ageGender: '59歲 男',
+                mrn: '910443',
+                diagnosis: '右側腦出血術後觀察',
+                tubes: '中心靜脈導管 (CVC)、留置導尿管',
+                orderNo: 'ORD-20261125-033',
+                consentModeKey: 'emergency',
+                consentNote: '【緊急保護性約束留存紀錄】緊急事由：病人 RASS +4 具高度攻擊性並試圖自拔維生管路，危及生命安全｜啟動與醫囑：07:00 緊急啟動保護性約束並通報值班醫師開立緊急醫囑（將於時限內補開正式醫囑）｜事後告知：07:02 立即致電配偶林太太說明處置原因並取得理解，預計今日中午到院補簽紙本同意書。',
+                status: 'due',
+                parts: ['軀幹背心'],
+                remainingSeconds: 0,
+                pausedAtMs: null,
+                startTimeStr: '07:00',
+                endTimeStr: '09:00',
+                rassBefore: '+4（具攻擊性）',
+                rassNow: '+2（躁動扯管）',
+                records: [
+                    {
+                        time: '07:00',
+                        badge: '啟動約束 2 小時',
+                        badgeColor: 'rose',
+                        orderText: '醫囑單號 ORD-20261125-033：RASS +4 具高度攻擊危險，強制啟動【軀幹背心】保護性身體約束 2 小時（07:00–09:00）。知情同意模式：緊急保護性約束（先行啟動並已電話通知家屬）。',
+                        nursingNote: '約束前評估 RASS +4 分（具攻擊性，揮打醫護並企圖自拔 CVC）。【緊急保護性約束留存紀錄】因危及維生管路安全，07:00 緊急啟動軀幹背心約束並通報醫師開立緊急醫囑；07:02 立即致電配偶林太太說明並取得理解，追蹤今日中午補簽紙本同意書。'
+                    }
+                ]
+            }
+        ];
+
+        const rassScaleData = [
+            { val: 0, text: '0 分', sub: '清醒平靜' },
+            { val: 1, text: '+1 分', sub: '焦慮不安' },
+            { val: 2, text: '+2 分', sub: '躁動扯管' },
+            { val: 3, text: '+3 分', sub: '非常躁動' },
+            { val: 4, text: '+4 分', sub: '具攻擊性' }
+        ];
+
+        const etiologyOptionsList = [
+            'CAM-ICU 陽性（急性意識波動/注意力不集中）',
+            '存在重要維生管路（NG / Foley / CVC / ETT）',
+            '低血氧 / 感染發燒 / 電解質不平衡',
+            '高跌倒風險且無法配合床欄防護'
+        ];
+
+        const detailedComfortProtocols = [
+            { id: 'alt-1', icon: '👃', title: '1. 鼻胃管 / 氣管內管搔癢抓扯處置' },
+            { id: 'alt-2', icon: '💧', title: '2. 導尿管 / 靜脈留置針不適處置' },
+            { id: 'alt-3', icon: '🛏️', title: '3. 長期臥床姿勢不適與壓傷風險（精準減壓枕位）' },
+            { id: 'alt-4', icon: '🌙', title: '4. 夜間急性譫妄與陌生環境焦慮安撫' }
+        ];
+
+        // ==================== 4. 核心時間格式化與 Toast 提示輔助函式 ====================
+        function getNowTimeStr() {
+            const d = new Date();
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function addTwoHoursStr(hhmm) {
+            const [h, m] = hhmm.split(':').map(Number);
+            const nextH = (h + 2) % 24;
+            return `${String(nextH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function formatHMS(sec) {
+            const safeSec = Math.max(0, Math.floor(sec));
+            const h = Math.floor(safeSec / 3600);
+            const m = Math.floor((safeSec % 3600) / 60);
+            const s = safeSec % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        let toastTimer = null;
+        function showToast(title, msg, type = 'info') {
+            const toast = document.getElementById('global-toast');
+            const titleEl = document.getElementById('toast-title');
+            const msgEl = document.getElementById('toast-msg');
+            const iconWrap = document.getElementById('toast-icon');
+            if (!toast || !titleEl || !msgEl) return;
+
+            titleEl.textContent = title;
+            msgEl.textContent = msg;
+
+            const colorMap = {
+                success: 'p-2.5 rounded-xl bg-safe-500/20 text-safe-400 shrink-0 mt-0.5',
+                warning: 'p-2.5 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 mt-0.5',
+                danger: 'p-2.5 rounded-xl bg-rose-500/20 text-rose-400 shrink-0 mt-0.5',
+                info: 'p-2.5 rounded-xl bg-med-500/20 text-med-400 shrink-0 mt-0.5'
+            };
+            if (iconWrap) iconWrap.className = colorMap[type] || colorMap.info;
+
+            toast.classList.remove('translate-y-32', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-32', 'opacity-0');
+            }, 4200);
+        }
+
+        // ==================== 5. 15 秒 AI 原創合成音效引擎（完全原創演算法生成・無版權疑慮） ====================
+        // - mode === 'fate'：15 秒緊張感警示音（低音脈衝心跳＋緊迫不協和張力遞進音型）
+        // - mode === 'ode' ：15 秒輕快感結束音（明亮大調五聲音階跳躍＋清脆鈴琴和弦進行）
+        let audioCtx = null;
+        let activeOscs = [];
+        let audioTimerInt = null;
+        let audioStopTimer = null;
+
+        function ensureAudioCtx() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function stopSymphonyAudio() {
+            activeOscs.forEach(o => { try { o.stop(); o.disconnect(); } catch (e) {} });
+            activeOscs = [];
+            clearInterval(audioTimerInt);
+            clearTimeout(audioStopTimer);
+            const bar = document.getElementById('audio-player-bar');
+            if (bar) bar.classList.add('hidden');
+        }
+
+        function playSymphonyAudio(mode = 'fate') {
+            stopSymphonyAudio();
+            const ctx = ensureAudioCtx();
+            if (!ctx) return;
+
+            const bar = document.getElementById('audio-player-bar');
+            const badge = document.getElementById('audio-badge');
+            const title = document.getElementById('audio-track-title');
+            const fill = document.getElementById('audio-progress-fill');
+            const label = document.getElementById('audio-elapsed-label');
+
+            const duration = 15;
+            bar.classList.remove('hidden');
+
+            if (mode === 'fate') {
+                badge.className = 'px-2.5 py-0.5 rounded-lg bg-rose-600 text-white font-black text-xs shrink-0';
+                badge.textContent = '🚨 AI TENSE ALERT 15s';
+                title.textContent = 'AI 原創合成《緊迫高風險警示音》— 開始/變更身體約束提示（15秒無版權）';
+                fill.className = 'h-full bg-rose-500 transition-all duration-200';
+            } else {
+                badge.className = 'px-2.5 py-0.5 rounded-lg bg-safe-500 text-white font-black text-xs shrink-0';
+                badge.textContent = '🎵 AI CHEERFUL CHIME 15s';
+                title.textContent = 'AI 原創合成《輕快愉悅解除音》— 結束約束／改採免約束完成提示（15秒無版權）';
+                fill.className = 'h-full bg-safe-400 transition-all duration-200';
+            }
+
+            const t0 = Date.now();
+            fill.style.width = '0%';
+            label.textContent = '00s / 15s';
+
+            audioTimerInt = setInterval(() => {
+                const sec = Math.min(duration, (Date.now() - t0) / 1000);
+                fill.style.width = `${(sec / duration) * 100}%`;
+                label.textContent = `${String(Math.floor(sec)).padStart(2, '0')}s / 15s`;
+                if (sec >= duration) stopSymphonyAudio();
+            }, 200);
+
+            const now = ctx.currentTime + 0.05;
+
+            if (mode === 'fate') {
+                // 【AI 原創 15 秒緊張感音效】D 小調增四度張力＋急促心搏低音脈衝 (0.0s ~ 14.8s)
+                // 每 0.5 秒一拍低頻心跳脈衝，疊加逐步升高的緊迫切分音
+                for (let step = 0; step < 30; step++) {
+                    const t = step * 0.5;
+                    const urgency = 1 + (step / 30) * 0.35; // 隨時間推移音高與緊迫感略微提升
+
+                    // 1. 急促雙連心跳低音脈衝
+                    [0, 0.16].forEach((offset, idx) => {
+                        const pulseOsc = ctx.createOscillator();
+                        const pulseGain = ctx.createGain();
+                        pulseOsc.type = 'triangle';
+                        pulseOsc.frequency.setValueAtTime(idx === 0 ? 110 * urgency : 146.83 * urgency, now + t + offset);
+                        pulseGain.gain.setValueAtTime(0.001, now + t + offset);
+                        pulseGain.gain.exponentialRampToValueAtTime(0.20, now + t + offset + 0.02);
+                        pulseGain.gain.exponentialRampToValueAtTime(0.001, now + t + offset + 0.14);
+                        pulseOsc.connect(pulseGain);
+                        pulseGain.connect(ctx.destination);
+                        pulseOsc.start(now + t + offset);
+                        pulseOsc.stop(now + t + offset + 0.16);
+                        activeOscs.push(pulseOsc);
+                    });
+
+                    // 2. 高張力小二度／增四度警示雙音（D4 - Eb4 - G#4 循環推進）
+                    const leadFreqs = [293.66, 311.13, 415.30, 311.13, 440.00, 466.16];
+                    const f = leadFreqs[step % leadFreqs.length] * (step >= 20 ? 1.122 : 1.0);
+                    const leadOsc = ctx.createOscillator();
+                    const filter = ctx.createBiquadFilter();
+                    const leadGain = ctx.createGain();
+
+                    leadOsc.type = 'sawtooth';
+                    leadOsc.frequency.setValueAtTime(f, now + t + 0.28);
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(1350, now + t + 0.28);
+
+                    leadGain.gain.setValueAtTime(0.001, now + t + 0.28);
+                    leadGain.gain.exponentialRampToValueAtTime(0.11, now + t + 0.30);
+                    leadGain.gain.exponentialRampToValueAtTime(0.001, now + t + 0.48);
+
+                    leadOsc.connect(filter);
+                    filter.connect(leadGain);
+                    leadGain.connect(ctx.destination);
+                    leadOsc.start(now + t + 0.28);
+                    leadOsc.stop(now + t + 0.50);
+                    activeOscs.push(leadOsc);
+                }
+            } else {
+                // 【AI 原創 15 秒輕快感音效】C 大調陽光五聲音階跳躍旋律＋清亮風鈴泛音 (0.0s ~ 14.8s)
+                // 頻率：C5=523.25, D5=587.33, E5=659.25, G5=783.99, A5=880.00, C6=1046.50
+                const cheerfulMotif = [
+                    // 第一段：輕快上行跳躍 (0 ~ 3.6s)
+                    { f: 523.25, t: 0.00, d: 0.25 }, { f: 659.25, t: 0.30, d: 0.25 }, { f: 783.99, t: 0.60, d: 0.25 }, { f: 1046.50, t: 0.90, d: 0.45 },
+                    { f: 880.00, t: 1.50, d: 0.25 }, { f: 783.99, t: 1.80, d: 0.25 }, { f: 659.25, t: 2.10, d: 0.30 }, { f: 783.99, t: 2.50, d: 0.55 },
+                    // 第二段：愉悅節奏律動 (3.3 ~ 7.2s)
+                    { f: 587.33, t: 3.30, d: 0.25 }, { f: 659.25, t: 3.60, d: 0.25 }, { f: 783.99, t: 3.90, d: 0.25 }, { f: 880.00, t: 4.20, d: 0.45 },
+                    { f: 1046.50, t: 4.80, d: 0.25 }, { f: 880.00, t: 5.10, d: 0.25 }, { f: 783.99, t: 5.40, d: 0.30 }, { f: 659.25, t: 5.80, d: 0.55 },
+                    // 第三段：明亮變奏回應 (6.6 ~ 10.8s)
+                    { f: 523.25, t: 6.60, d: 0.22 }, { f: 587.33, t: 6.88, d: 0.22 }, { f: 659.25, t: 7.16, d: 0.22 }, { f: 783.99, t: 7.44, d: 0.35 },
+                    { f: 880.00, t: 7.90, d: 0.22 }, { f: 1046.50, t: 8.18, d: 0.35 }, { f: 783.99, t: 8.65, d: 0.30 }, { f: 659.25, t: 9.05, d: 0.45 },
+                    { f: 587.33, t: 9.65, d: 0.25 }, { f: 783.99, t: 9.95, d: 0.25 }, { f: 659.25, t: 10.25, d: 0.55 },
+                    // 第四段：陽光慶祝終止式 (11.0 ~ 14.8s)
+                    { f: 523.25, t: 11.10, d: 0.25 }, { f: 659.25, t: 11.40, d: 0.25 }, { f: 783.99, t: 11.70, d: 0.25 }, { f: 880.00, t: 12.00, d: 0.25 },
+                    { f: 1046.50, t: 12.35, d: 0.45 }, { f: 783.99, t: 12.90, d: 0.30 }, { f: 1046.50, t: 13.30, d: 1.45 }
+                ];
+
+                cheerfulMotif.forEach(note => {
+                    const osc = ctx.createOscillator();
+                    const bellHarmonic = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    const bellGain = ctx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(note.f, now + note.t);
+
+                    bellHarmonic.type = 'triangle';
+                    bellHarmonic.frequency.setValueAtTime(note.f * 2, now + note.t);
+                    bellGain.gain.setValueAtTime(0.04, now + note.t);
+
+                    gain.gain.setValueAtTime(0.001, now + note.t);
+                    gain.gain.exponentialRampToValueAtTime(0.20, now + note.t + 0.025);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + note.t + note.d);
+
+                    osc.connect(gain);
+                    bellHarmonic.connect(bellGain);
+                    bellGain.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    osc.start(now + note.t);
+                    bellHarmonic.start(now + note.t);
+                    osc.stop(now + note.t + note.d + 0.04);
+                    bellHarmonic.stop(now + note.t + note.d + 0.04);
+                    activeOscs.push(osc, bellHarmonic);
+                });
+            }
+
+            audioStopTimer = setTimeout(() => stopSymphonyAudio(), duration * 1000 + 200);
+        }
+
+        // ==================== 6. 主分頁切換 ====================
+        function switchMainTab(tab) {
+            ['dashboard', 'assessment', 'emr', 'specs'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (btn) {
+                    btn.className = t === tab
+                        ? 'min-h-[50px] px-4 py-2 rounded-2xl bg-med-600 text-white font-extrabold text-sm shadow flex items-center gap-2 whitespace-nowrap transition-all'
+                        : 'min-h-[50px] px-4 py-2 rounded-2xl bg-med-50 hover:bg-med-100 text-med-900 border border-med-200 font-extrabold text-sm flex items-center gap-2 whitespace-nowrap transition-all';
+                }
+            });
+            if (tab === 'dashboard') renderDashboardBeds();
+            if (tab === 'assessment') loadBedOrderConsent();
+            if (tab === 'emr') renderEmrTimelineRecords();
+        }
+
+        // ==================== 7. 分頁一：臨床監測儀表板 ====================
+        function renderDashboardBeds() {
+            const grid = document.getElementById('dashboard-beds-grid');
+            grid.innerHTML = '';
+
+            let activeCount = 0;
+            let pausedOrDueCount = 0;
+            let comfortCount = 0;
+
+            patients.forEach(p => {
+                if (p.status === 'running') activeCount++;
+                if (p.status === 'paused' || p.status === 'due') pausedOrDueCount++;
+                if (p.status === 'comfort') comfortCount++;
+
+                const radius = 36;
+                const circ = 2 * Math.PI * radius;
+                const ratio = p.status === 'comfort' ? 1 : (p.remainingSeconds / TWO_HOURS_SEC);
+                const offset = circ * (1 - Math.max(0, Math.min(1, ratio)));
+
+                let cardBorder = 'bg-white border-med-200';
+                let ringStroke = '#10B981';
+                let statusBadge = `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-xs">● 計時安全中</span>`;
+
+                if (p.status === 'paused') {
+                    const pausedMins = p.pausedAtMs ? Math.max(1, Math.round((Date.now() - p.pausedAtMs) / 60000)) : 8;
+                    cardBorder = 'bg-amber-50/40 border-amber-300';
+                    ringStroke = '#F59E0B';
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs">⏸ 暫停計時中（已暫停 ${pausedMins} 分）</span>`;
+                } else if (p.status === 'due') {
+                    cardBorder = 'animate-alert-flash border-2 border-rose-500';
+                    ringStroke = '#EF4444';
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full bg-rose-600 text-white font-extrabold text-xs">🔔 達 2 小時鬆綁評估點</span>`;
+                } else if (p.status === 'comfort') {
+                    cardBorder = 'bg-white border-emerald-300';
+                    ringStroke = '#0EA5E9';
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-xs">🎶 已改採免約束舒適方案</span>`;
+                }
+
+                const consentSpec = consentModeSpecs[p.consentModeKey] || consentModeSpecs.oral;
+                const partsDisplay = p.parts.length > 0 ? p.parts.join('、') : '已解除（免約束）';
+
+                const primaryBtn = p.status === 'paused'
+                    ? `<button onclick="resumePatientTimer('${p.id}')" class="min-h-[48px] px-3 py-2 rounded-2xl bg-safe-600 hover:bg-safe-700 text-white font-black text-xs sm:text-sm shadow-sm transition-all">▶ 繼續計時</button>`
+                    : p.status === 'comfort'
+                    ? `<button onclick="openAssessmentForBed('${p.bed}')" class="min-h-[48px] px-3 py-2 rounded-2xl bg-med-600 hover:bg-med-700 text-white font-black text-xs sm:text-sm shadow-sm transition-all">🩺 重新評估</button>`
+                    : `<button onclick="pausePatientTimer('${p.id}')" class="min-h-[48px] px-3 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs sm:text-sm shadow-sm transition-all">⏸ 暫停計時</button>`;
+
+                const html = `
+                    <div class="${cardBorder} rounded-3xl p-5 border-2 shadow-sm flex flex-col justify-between space-y-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2.5 py-1 rounded-xl bg-med-600 text-white font-black text-sm">${p.bed}</span>
+                                    <h3 class="font-black text-lg text-slate-900">${p.name}</h3>
+                                    <span class="text-xs font-bold text-slate-500">${p.ageGender}｜MRN:${p.mrn}</span>
+                                </div>
+                                <p class="text-xs text-slate-600 font-bold mt-1 truncate">${p.diagnosis}</p>
+                            </div>
+                            <div class="shrink-0">${statusBadge}</div>
+                        </div>
+
+                        <div class="flex items-center gap-4 bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200/80">
+                            <div class="relative w-24 h-24 flex items-center justify-center shrink-0">
+                                <svg class="w-full h-full" viewBox="0 0 84 84">
+                                    <circle cx="42" cy="42" r="${radius}" fill="none" stroke="#E2E8F0" stroke-width="7"></circle>
+                                    <circle class="progress-ring-circle" cx="42" cy="42" r="${radius}" fill="none" stroke="${ringStroke}" stroke-width="7" stroke-linecap="round"
+                                        stroke-dasharray="${circ}" stroke-dashoffset="${offset}"></circle>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                    <span class="text-[10px] font-bold text-slate-400">${p.status === 'comfort' ? '免約束' : '剩餘時間'}</span>
+                                    <span class="text-xs font-black text-slate-900">${p.status === 'comfort' ? 'SAFE' : formatHMS(p.remainingSeconds)}</span>
+                                </div>
+                            </div>
+
+                            <div class="min-w-0 flex-1 space-y-1">
+                                <div class="text-xs font-bold text-slate-500">目前約束部位：<strong class="text-med-900 text-sm">${partsDisplay}</strong></div>
+                                <div class="text-xs font-bold text-slate-500">本輪時段：<strong class="text-slate-800">${p.startTimeStr} ～ ${p.endTimeStr}</strong></div>
+                                <div class="text-xs font-extrabold text-sky-800 truncate">📄 醫囑單號：${p.orderNo}</div>
+                                <div class="text-xs font-extrabold text-indigo-700 truncate">✍️ 同意書：${consentSpec.shortLabel}</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            ${primaryBtn}
+                            <button onclick="open5pModal('${p.id}')" class="min-h-[48px] px-3 py-2 rounded-2xl bg-med-100 hover:bg-med-200 text-med-900 font-black text-xs sm:text-sm transition-all">
+                                📋 2hr評估 / 換部位
+                            </button>
+                        </div>
+                    </div>
+                `;
+                grid.insertAdjacentHTML('beforeend', html);
+            });
+
+            document.getElementById('dash-count-active').textContent = activeCount;
+            document.getElementById('dash-count-paused').textContent = pausedOrDueCount;
+            document.getElementById('dash-count-released').textContent = comfortCount;
+            lucide.createIcons();
+        }
+
+        function pausePatientTimer(id) {
+            const p = patients.find(item => item.id === id);
+            if (!p) return;
+            p.status = 'paused';
+            p.pausedAtMs = Date.now();
+            const nowStr = getNowTimeStr();
+            const partsStr = p.parts.join('、') || '約束部位';
+            p.records.push({
+                time: nowStr,
+                badge: '暫停計時評估中',
+                badgeColor: 'amber',
+                orderText: `醫囑執行（${p.orderNo}）：於 ${nowStr} 暫停【${partsStr}】約束計時，執行階段性鬆綁觀察與舒適評估。`,
+                nursingNote: `${nowStr} 暫停【${partsStr}】約束計時並解開束帶，檢視受壓處皮膚完整、末梢循環 5P 正常，於床邊觀察病人情緒穩定度與管路安全。`
+            });
+            renderDashboardBeds();
+            showToast(`已同步寫入 ${p.bed} ${p.name} 電子病歷`, `已於 ${nowStr} 暫停【${partsStr}】計時`, 'warning');
+        }
+
+        function resumePatientTimer(id) {
+            const p = patients.find(item => item.id === id);
+            if (!p) return;
+            const pausedMins = p.pausedAtMs ? Math.max(1, Math.round((Date.now() - p.pausedAtMs) / 60000)) : 5;
+            p.status = p.remainingSeconds > 0 ? 'running' : 'due';
+            p.pausedAtMs = null;
+            const nowStr = getNowTimeStr();
+            const partsStr = p.parts.join('、') || '約束部位';
+            p.records.push({
+                time: nowStr,
+                badge: '繼續約束計時',
+                badgeColor: 'sky',
+                orderText: `醫囑執行（${p.orderNo}）：結束暫停觀察（共暫停 ${pausedMins} 分鐘），於 ${nowStr} 恢復【${partsStr}】保護性身體約束計時。`,
+                nursingNote: `${nowStr} 結束暫停觀察（共暫停 ${pausedMins} 分鐘），因病人仍出現躁動企圖自拔管路，恢復【${partsStr}】約束並繼續完成 2 小時循環計時，束帶維持 2 指幅。`
+            });
+            renderDashboardBeds();
+            showToast(`已同步寫入 ${p.bed} ${p.name} 電子病歷`, `已恢復計時（共暫停 ${pausedMins} 分鐘）`, 'success');
+        }
+
+        // 每秒即時倒數
+        setInterval(() => {
+            let needRender = false;
+            patients.forEach(p => {
+                if (p.status === 'running' && p.remainingSeconds > 0) {
+                    p.remainingSeconds--;
+                    if (p.remainingSeconds === 0) {
+                        p.status = 'due';
+                        playSymphonyAudio('fate');
+                    }
+                    needRender = true;
+                }
+            });
+            if (needRender && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                renderDashboardBeds();
+            }
+        }, 1000);
+
+        // ==================== 8. 分頁二：約束前評估、多元知情同意留存規範與免約束方案 ====================
+        function openAssessmentForBed(bedId) {
+            activeAssessBedId = bedId;
+            document.getElementById('assess-bed-select').value = bedId;
+            loadBedOrderConsent();
+            renderAssessmentComponents();
+            switchMainTab('assessment');
+        }
+
+        function onSelectAssessBed(bedId) {
+            activeAssessBedId = bedId;
+            loadBedOrderConsent();
+            const p = patients.find(item => item.bed === bedId);
+            if (p) showToast(`已載入 ${p.bed} ${p.name} 病床資料`, `醫囑單號：${p.orderNo}`, 'info');
+        }
+
+        function loadBedOrderConsent() {
+            const bedId = document.getElementById('assess-bed-select').value;
+            activeAssessBedId = bedId;
+            const p = patients.find(item => item.bed === bedId);
+            if (!p) return;
+            document.getElementById('form-order-id').value = p.orderNo;
+            document.getElementById('form-consent-mode').value = p.consentModeKey;
+            updateConsentRequirementBox(p.consentModeKey, p.consentNote);
+        }
+
+        function onConsentModeChange() {
+            const modeKey = document.getElementById('form-consent-mode').value;
+            const spec = consentModeSpecs[modeKey] || consentModeSpecs.oral;
+            updateConsentRequirementBox(modeKey, spec.defaultTemplate);
+        }
+
+        function updateConsentRequirementBox(modeKey, customNoteText) {
+            const spec = consentModeSpecs[modeKey] || consentModeSpecs.oral;
+            document.getElementById('consent-req-title').innerHTML = `<i data-lucide="clipboard-list" class="w-4 h-4 text-indigo-600 shrink-0"></i><span>${spec.reqTitle}</span>`;
+            document.getElementById('consent-req-bullets').textContent = spec.reqBullets;
+            document.getElementById('form-consent-note').value = customNoteText || spec.defaultTemplate;
+            lucide.createIcons();
+        }
+
+        // 獨立按下「同步寫入病歷（醫囑＋護理紀錄）」按鈕時，即時把 24hr 醫囑單號、簽署模式與留存關鍵要求寫入病歷
+        function syncConsentRecordToEmr() {
+            const p = patients.find(item => item.bed === activeAssessBedId);
+            if (!p) return;
+
+            const orderNo = document.getElementById('form-order-id').value.trim() || p.orderNo;
+            const modeKey = document.getElementById('form-consent-mode').value;
+            const spec = consentModeSpecs[modeKey] || consentModeSpecs.oral;
+            const noteDetail = document.getElementById('form-consent-note').value.trim() || spec.defaultTemplate;
+            const nowStr = getNowTimeStr();
+
+            p.orderNo = orderNo;
+            p.consentModeKey = modeKey;
+            p.consentNote = noteDetail;
+
+            p.records.push({
+                time: nowStr,
+                badge: `知情同意登錄（${spec.shortLabel}）`,
+                badgeColor: 'indigo',
+                orderText: `醫師 24hr 約束醫囑單號 ${orderNo}：確認家屬知情同意模式為「${spec.label}」，依病歷留存規範完成登錄。`,
+                nursingNote: `${nowStr} 完成家屬知情同意書狀態核對與病歷留存紀錄登錄。簽署模式：${spec.label}。${noteDetail}`
+            });
+
+            renderDashboardBeds();
+            renderEmrTimelineRecords();
+            showToast(`已同步寫入 ${p.bed} ${p.name} 電子病歷`, `已登錄醫囑 ${orderNo} 與「${spec.shortLabel}」留存關鍵紀錄`, 'success');
+        }
+
+        function renderAssessmentComponents() {
+            // 1. RASS 0 至 +4
+            const rassGrid = document.getElementById('rass-options-grid');
+            const badge = document.getElementById('rass-selected-badge');
+            const activeObj = rassScaleData.find(r => r.val === selectedRass) || rassScaleData[2];
+            badge.textContent = `${activeObj.text} ${activeObj.sub}`;
+
+            const plus4Banner = document.getElementById('rass-plus4-banner');
+            plus4Banner.classList.toggle('hidden', selectedRass !== 4);
+
+            rassGrid.innerHTML = rassScaleData.map(r => {
+                const active = selectedRass === r.val;
+                let cls = 'min-h-[54px] p-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-med-400 text-left transition-all';
+                if (active && r.val === 4) {
+                    cls = 'min-h-[54px] p-2.5 rounded-xl border-2 border-rose-600 bg-rose-600 text-white text-left shadow';
+                } else if (active) {
+                    cls = 'min-h-[54px] p-2.5 rounded-xl border-2 border-med-600 bg-med-50 text-med-950 text-left shadow-sm';
+                }
+                return `
+                    <button type="button" onclick="selectRassOption(${r.val})" class="${cls}">
+                        <div class="font-black text-sm sm:text-base">${r.text}</div>
+                        <div class="text-xs font-bold ${active && r.val === 4 ? 'text-rose-100' : 'text-slate-600'}">${r.sub}</div>
+                    </button>
+                `;
+            }).join('');
+
+            // 2. CAM-ICU 與誘發因子
+            const etGrid = document.getElementById('etiology-options-grid');
+            etGrid.innerHTML = etiologyOptionsList.map(et => {
+                const active = selectedEtiologies.has(et);
+                return `
+                    <button type="button" onclick="toggleEtiologyOption('${et}')" class="min-h-[46px] p-3 rounded-xl border-2 ${active ? 'border-med-500 bg-med-50 text-med-950' : 'border-slate-200 bg-slate-50 text-slate-700'} font-bold text-xs text-left flex items-center justify-between gap-2 transition-all">
+                        <span>${et}</span>
+                        <span class="font-black text-sm">${active ? '☑' : '☐'}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // 3. 步驟二：細化免約束舒適替代方案（僅保留乾淨標題）
+            const comfortList = document.getElementById('comfort-protocols-list');
+            comfortList.innerHTML = detailedComfortProtocols.map(cp => `
+                <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="font-black text-sm sm:text-base text-slate-900">${cp.icon} ${cp.title}</div>
+                    <button type="button" onclick="applyNonRestraintProtocol('${cp.title}')" class="min-h-[46px] px-4 py-2 rounded-xl bg-safe-600 hover:bg-safe-700 text-white font-black text-xs sm:text-sm shadow-sm shrink-0 transition-all">
+                        🎶 採用並寫入病歷
+                    </button>
+                </div>
+            `).join('');
+
+            // 4. 部位按鈕
+            const partButtons = [
+                { id: 'right-wrist', label: '右手腕' },
+                { id: 'left-wrist', label: '左手腕' },
+                { id: 'right-ankle', label: '右腳踝' },
+                { id: 'left-ankle', label: '左腳踝' },
+                { id: 'torso', label: '軀幹背心' }
+            ];
+            document.getElementById('body-part-btn-list').innerHTML = partButtons.map(b => `
+                <button type="button" onclick="toggleBodyPart('${b.id}')" id="bp-btn-${b.id}" class="min-h-[42px] px-3 py-1.5 rounded-xl border-2 border-slate-200 bg-white text-slate-800 font-bold text-xs flex items-center justify-between transition-all ${b.id === 'torso' ? 'col-span-2' : ''}">
+                    <span>${b.label}</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                </button>
+            `).join('');
+            syncBodyPartStyles();
+            lucide.createIcons();
+        }
+
+        function selectRassOption(val) {
+            selectedRass = val;
+            renderAssessmentComponents();
+        }
+
+        function toggleEtiologyOption(et) {
+            if (selectedEtiologies.has(et)) selectedEtiologies.delete(et);
+            else selectedEtiologies.add(et);
+            renderAssessmentComponents();
+        }
+
+        function toggleBodyPart(id) {
+            if (selectedBodyParts.has(id)) {
+                if (selectedBodyParts.size > 1) selectedBodyParts.delete(id);
+            } else {
+                selectedBodyParts.add(id);
+            }
+            syncBodyPartStyles();
+        }
+
+        function syncBodyPartStyles() {
+            ['right-wrist', 'left-wrist', 'right-ankle', 'left-ankle', 'torso'].forEach(id => {
+                const svg = document.getElementById(`svg-part-${id}`);
+                const btn = document.getElementById(`bp-btn-${id}`);
+                const active = selectedBodyParts.has(id);
+                if (svg) svg.classList.toggle('body-part-selected', active);
+                if (btn) {
+                    const dot = btn.querySelector('span:last-child');
+                    if (active) {
+                        btn.className = `min-h-[42px] px-3 py-1.5 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-800 font-extrabold text-xs flex items-center justify-between transition-all ${id === 'torso' ? 'col-span-2' : ''}`;
+                        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                    } else {
+                        btn.className = `min-h-[42px] px-3 py-1.5 rounded-xl border-2 border-slate-200 bg-white text-slate-800 font-bold text-xs flex items-center justify-between transition-all ${id === 'torso' ? 'col-span-2' : ''}`;
+                        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-300';
+                    }
+                }
+            });
+            document.getElementById('selected-parts-badge').textContent = `已選 ${selectedBodyParts.size} 處`;
+        }
+
+        // 寫入「不宜約束評估報告」並同步帶入 24hr 醫囑單號、知情同意模式與留存紀錄關鍵要求
+        function logContraindicationReport() {
+            const p = patients.find(item => item.bed === activeAssessBedId);
+            if (!p) return;
+
+            const orderNo = document.getElementById('form-order-id').value.trim() || p.orderNo;
+            const modeKey = document.getElementById('form-consent-mode').value;
+            const spec = consentModeSpecs[modeKey] || consentModeSpecs.oral;
+            const consentDetail = document.getElementById('form-consent-note').value.trim() || spec.defaultTemplate;
+            const reason = document.getElementById('contraindication-reason').value;
+            const nowStr = getNowTimeStr();
+
+            p.orderNo = orderNo;
+            p.consentModeKey = modeKey;
+            p.consentNote = consentDetail;
+            p.status = 'comfort';
+            p.parts = [];
+            p.remainingSeconds = 0;
+            p.pausedAtMs = null;
+
+            p.records.push({
+                time: nowStr,
+                badge: '不宜約束評估報告',
+                badgeColor: 'amber',
+                orderText: `醫囑評估報告（醫囑單號：${orderNo}）：經臨床評估不宜執行身體約束（原因：${reason}），改採非約束安全防護與密切巡視。知情同意模式：${spec.label}。`,
+                nursingNote: `${nowStr} 完成約束前安全評估（RASS +${selectedRass} 分），因「${reason}」，判定不適合執行身體約束。${consentDetail} 已加強床邊巡視與安全防護。`
+            });
+
+            renderDashboardBeds();
+            renderEmrTimelineRecords();
+            showToast(`已登錄 ${p.bed} ${p.name} 不宜約束評估報告`, '已同步寫入醫囑單號、同意書模式與留存關鍵紀錄', 'warning');
+        }
+
+        // 採用「免約束舒適替代方案」並同步帶入 24hr 醫囑單號、知情同意模式與留存紀錄關鍵要求
+        function applyNonRestraintProtocol(titleText) {
+            const p = patients.find(item => item.bed === activeAssessBedId);
+            if (!p) return;
+
+            const orderNo = document.getElementById('form-order-id').value.trim() || p.orderNo;
+            const modeKey = document.getElementById('form-consent-mode').value;
+            const spec = consentModeSpecs[modeKey] || consentModeSpecs.oral;
+            const consentDetail = document.getElementById('form-consent-note').value.trim() || spec.defaultTemplate;
+            const nowStr = getNowTimeStr();
+            const prevParts = p.parts.length > 0 ? p.parts.join('、') : null;
+
+            p.orderNo = orderNo;
+            p.consentModeKey = modeKey;
+            p.consentNote = consentDetail;
+            p.status = 'comfort';
+            p.parts = [];
+            p.remainingSeconds = 0;
+            p.pausedAtMs = null;
+            p.rassNow = '0（清醒平靜）';
+
+            p.records.push({
+                time: nowStr,
+                badge: '改採免約束替代方案',
+                badgeColor: 'emerald',
+                orderText: `醫囑處置（醫囑單號：${orderNo}）：${prevParts ? `終止【${prevParts}】身體約束並通知醫師開立停止醫囑，` : '不啟動身體約束，'}改採免約束舒適替代方案「${titleText}」。知情同意模式：${spec.label}。`,
+                nursingNote: `${nowStr} 優先執行免約束舒適替代方案「${titleText}」，並播放 AI 原創輕快結束音（15s）。${consentDetail} 處置後病人不適感緩解、躁動改善（RASS 降至 0 分），無需使用身體約束。`
+            });
+
+            playSymphonyAudio('ode');
+            renderDashboardBeds();
+            renderEmrTimelineRecords();
+            showToast(`已採用「${titleText}」並同步寫入病歷`, `已同步醫囑 ${orderNo} 與「${spec.shortLabel}」留存紀錄`, 'success');
+        }
+
+        // 啟動 2 小時約束計時並同步帶入 24hr 醫囑單號、知情同意模式與留存紀錄關鍵要求
+        function confirmStartOrSwitchRestraint() {
+            const p = patients.find(item => item.bed === activeAssessBedId);
+            if (!p) return;
+
+            const map = {
+                'right-wrist': '右手腕',
+                'left-wrist': '左手腕',
+                'right-ankle': '右腳踝',
+                'left-ankle': '左腳踝',
+                'torso': '軀幹背心'
+            };
+            const newPartsArr = Array.from(selectedBodyParts).map(id => map[id] || id);
+            const zonesStr = newPartsArr.join('、');
+            const orderNo = document.getElementById('form-order-id').value.trim() || p.orderNo;
+            const modeKey = document.getElementById('form-consent-mode').value;
+            const spec = consentModeSpecs[modeKey] || consentModeSpecs.oral;
+            const consentDetail = document.getElementById('form-consent-note').value.trim() || spec.defaultTemplate;
+            const etiologiesStr = Array.from(selectedEtiologies).join('、') || '急性躁動';
+            const nowStr = getNowTimeStr();
+            const endStr = addTwoHoursStr(nowStr);
+
+            p.orderNo = orderNo;
+            p.consentModeKey = modeKey;
+            p.consentNote = consentDetail;
+            p.status = 'running';
+            p.parts = newPartsArr;
+            p.remainingSeconds = TWO_HOURS_SEC;
+            p.pausedAtMs = null;
+            p.startTimeStr = nowStr;
+            p.endTimeStr = endStr;
+            p.rassBefore = `+${selectedRass} 分`;
+            p.rassNow = `+${Math.max(0, selectedRass - 1)} 分`;
+
+            p.records.push({
+                time: nowStr,
+                badge: '啟動約束 2 小時',
+                badgeColor: 'rose',
+                orderText: `醫囑單號 ${orderNo}：啟動【${zonesStr}】保護性身體約束 2 小時（${nowStr}–${endStr}），每 2 小時評估鬆綁與末梢循環。知情同意模式：${spec.label}。`,
+                nursingNote: `${nowStr} 約束前評估 RASS +${selectedRass} 分（風險因子：${etiologiesStr}）。${consentDetail} 經評估仍具高自拔管/安全風險，依醫囑啟動【${zonesStr}】約束 2 小時（至 ${endStr}），已播放 AI 原創緊張警示音（15s），末梢循環 5P 正常。`
+            });
+
+            playSymphonyAudio('fate');
+            switchMainTab('dashboard');
+            showToast(`已啟動 ${p.bed}【${zonesStr}】2 小時計時`, `已同步醫囑 ${orderNo} 與「${spec.shortLabel}」留存關鍵紀錄`, 'danger');
+        }
+
+        // ==================== 9. 2 小時循環評估（5P＋受壓皮膚＋撤除時機評估）與更換部位彈窗邏輯 ====================
+        function open5pModal(bedId) {
+            active5pBedId = bedId;
+            const p = patients.find(item => item.id === bedId);
+            if (!p) return;
+            document.getElementById('modal-5p-title').textContent = `${p.bed} 床｜${p.name}（${p.ageGender}）`;
+            document.getElementById('modal-5p-sub').textContent = `目前約束部位：${p.parts.join('、') || '無'}｜醫囑單號：${p.orderNo}`;
+
+            // 重置檢核項目為預設狀態
+            document.getElementById('chk-5p-color').checked = true;
+            document.getElementById('chk-5p-pulse').checked = true;
+            document.getElementById('chk-5p-warm').checked = true;
+            document.getElementById('chk-5p-loose').checked = true;
+            document.getElementById('skin-intact').checked = true;
+            document.querySelectorAll('.skin-issue-chk').forEach(el => el.checked = false);
+            document.getElementById('chk-eval-orientation').checked = false;
+            document.getElementById('chk-eval-risk').checked = false;
+            evaluateRemovalReadiness();
+
+            document.getElementById('modal-assessment-5p').classList.remove('hidden');
+        }
+
+        function close5pModal() {
+            document.getElementById('modal-assessment-5p').classList.add('hidden');
+        }
+
+        function onToggleSkinIntact(isChecked) {
+            if (isChecked) {
+                document.querySelectorAll('.skin-issue-chk').forEach(el => el.checked = false);
+            }
+        }
+
+        function onToggleSkinIssue() {
+            const anyChecked = Array.from(document.querySelectorAll('.skin-issue-chk')).some(el => el.checked);
+            document.getElementById('skin-intact').checked = !anyChecked;
+        }
+
+        function evaluateRemovalReadiness() {
+            const orientOk = document.getElementById('chk-eval-orientation').checked;
+            const riskOk = document.getElementById('chk-eval-risk').checked;
+            const banner = document.getElementById('removal-ready-banner');
+            if (banner) {
+                banner.classList.toggle('hidden', !(orientOk && riskOk));
+            }
+        }
+
+        function get5pAndSkinSummaryText() {
+            const colorOk = document.getElementById('chk-5p-color').checked;
+            const pulseOk = document.getElementById('chk-5p-pulse').checked;
+            const warmOk = document.getElementById('chk-5p-warm').checked;
+            const looseOk = document.getElementById('chk-5p-loose').checked;
+
+            const fivePStatus = (colorOk && pulseOk && warmOk && looseOk)
+                ? '末梢 5P 循環正常（膚色紅潤、脈搏強、肢端溫暖、束帶 1–2 指幅）'
+                : `末梢 5P 循環異常（${[
+                    !colorOk ? '膚色發紺/蒼白' : '',
+                    !pulseOk ? '脈搏減弱' : '',
+                    !warmOk ? '肢端冰冷/麻木' : '',
+                    !looseOk ? '束帶過緊' : ''
+                ].filter(Boolean).join('、')}）`;
+
+            const skinIssues = Array.from(document.querySelectorAll('.skin-issue-chk'))
+                .filter(el => el.checked)
+                .map(el => el.value);
+            const skinStatus = skinIssues.length === 0
+                ? '檢視受壓皮膚（原本被約束帶包覆的手腕、腳踝或胸部皮膚）：完整無異常（無按壓不褪色紅斑、水腫、破皮、水泡或壓傷）'
+                : `檢視受壓皮膚發現異常：${skinIssues.join('、')}`;
+
+            const orientOk = document.getElementById('chk-eval-orientation').checked;
+            const riskOk = document.getElementById('chk-eval-risk').checked;
+            const evalStatus = `利用鬆綁 10–15 分鐘重新評估約束必要性：${orientOk ? '意識與合作度良好（定向感佳、可配合指令）' : '意識與定向感仍待觀察'}；${riskOk ? '自拔管路／跌倒風險已解除（意識轉清、情緒平穩，無拉扯管路或衝動下床行為）' : '仍有自拔管路或衝動下床風險'}`;
+
+            return { fivePStatus, skinStatus, evalStatus, isReadyToRemove: (orientOk && riskOk) };
+        }
+
+        function execute5pAction(action) {
+            const p = patients.find(item => item.id === active5pBedId);
+            if (!p) return;
+            const nowStr = getNowTimeStr();
+            const endStr = addTwoHoursStr(nowStr);
+            const oldSite = p.parts.join('、') || '原部位';
+            const assessSummary = get5pAndSkinSummaryText();
+
+            if (action === 'pause') {
+                p.status = 'paused';
+                p.pausedAtMs = Date.now();
+                p.records.push({
+                    time: nowStr,
+                    badge: '暫停計時・鬆綁 10–15 分鐘評估',
+                    badgeColor: 'amber',
+                    orderText: `醫囑執行（${p.orderNo}）：於 ${nowStr} 暫停【${oldSite}】約束計時，進行鬆綁 10–15 分鐘身體評估與意識合作度測試。`,
+                    nursingNote: `${nowStr} 暫停【${oldSite}】約束計時並解開束帶，執行鬆綁後評估：${assessSummary.fivePStatus}；${assessSummary.skinStatus}；${assessSummary.evalStatus}。`
+                });
+                close5pModal();
+                renderDashboardBeds();
+                renderEmrTimelineRecords();
+                showToast(`已暫停 ${p.bed} ${p.name} 計時並寫入護理紀錄`, '已記錄 5P、受壓皮膚與鬆綁 10–15 分鐘評估', 'warning');
+                return;
+            } else if (action === 'rotate') {
+                const newSite = document.getElementById('rotate-target-part').value;
+                p.parts = [newSite];
+                p.status = 'running';
+                p.remainingSeconds = TWO_HOURS_SEC;
+                p.pausedAtMs = null;
+                p.startTimeStr = nowStr;
+                p.endTimeStr = endStr;
+
+                p.records.push({
+                    time: nowStr,
+                    badge: '終止並更換部位',
+                    badgeColor: 'indigo',
+                    orderText: `醫囑變更（${p.orderNo}）：終止【${oldSite}】約束，更換部位為【${newSite}】保護性身體約束 2 小時（${nowStr}–${endStr}）。`,
+                    nursingNote: `${nowStr} 終止原【${oldSite}】約束並完成鬆綁評估：${assessSummary.fivePStatus}；${assessSummary.skinStatus}；${assessSummary.evalStatus}。依輪替減壓原則改為【${newSite}】約束 2 小時（至 ${endStr}），並播放 AI 原創緊張警示音（15s）。`
+                });
+                playSymphonyAudio('fate');
+                showToast(`已同步更新至 ${p.bed} ${p.name} 電子病歷`, `已終止【${oldSite}】改為【${newSite}】2 小時`, 'warning');
+            } else if (action === 'restart') {
+                p.status = 'running';
+                p.remainingSeconds = TWO_HOURS_SEC;
+                p.pausedAtMs = null;
+                p.startTimeStr = nowStr;
+                p.endTimeStr = endStr;
+
+                p.records.push({
+                    time: nowStr,
+                    badge: '續計時 2 小時',
+                    badgeColor: 'sky',
+                    orderText: `醫囑續開（${p.orderNo}）：完成 2 小時鬆綁評估，維持【${oldSite}】保護性身體約束 2 小時（${nowStr}–${endStr}）。`,
+                    nursingNote: `${nowStr} 完成鬆綁後身體評估：${assessSummary.fivePStatus}；${assessSummary.skinStatus}；${assessSummary.evalStatus}。因病人仍具安全風險，依醫囑續行【${oldSite}】約束 2 小時（至 ${endStr}）。`
+                });
+                showToast(`已同步更新至 ${p.bed} ${p.name} 電子病歷`, `已維持【${oldSite}】重計時 2 小時`, 'info');
+            } else if (action === 'release') {
+                p.status = 'comfort';
+                p.parts = [];
+                p.remainingSeconds = 0;
+                p.pausedAtMs = null;
+                p.startTimeStr = '--:--';
+                p.endTimeStr = '--:--';
+                p.rassNow = '0（清醒平靜）';
+
+                p.records.push({
+                    time: nowStr,
+                    badge: '直接終止約束・通知醫師開立停止醫囑',
+                    badgeColor: 'emerald',
+                    orderText: `醫囑停止約束（${p.orderNo}）：已通知醫師開立停止約束醫囑，正式終止【${oldSite}】身體約束，不需再重新綁回。`,
+                    nursingNote: `${nowStr} 鬆綁後身體評估：${assessSummary.fivePStatus}；${assessSummary.skinStatus}。重新評估約束必要性（利用鬆綁 10–15 分鐘觀察）：病人意識轉清、情緒平穩，能理解指令且不再出現拉扯管路或衝動下床的行為（RASS 0 分），符合撤除時機，已直接終止【${oldSite}】約束（並通知醫師開立停止醫囑），不需再重新綁回，同步播放 AI 原創輕快結束音（15s）。`
+                });
+                playSymphonyAudio('ode');
+                showToast(`已直接終止 ${p.bed} ${p.name} 約束（不需綁回）`, '已通知醫師開立停止醫囑、寫入護理紀錄並播放 AI 輕快音 15s', 'success');
+            }
+
+            close5pModal();
+            renderDashboardBeds();
+            renderEmrTimelineRecords();
+        }
+
+        // ==================== 10. 分頁三：電子病歷（醫囑＋護理紀錄）渲染與匯出 ====================
+        function renderEmrTimelineRecords() {
+            const container = document.getElementById('emr-records-grid');
+            const badgeStyles = {
+                rose: 'bg-rose-100 text-rose-800 border-rose-200',
+                indigo: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+                amber: 'bg-amber-100 text-amber-800 border-amber-200',
+                emerald: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                sky: 'bg-sky-100 text-sky-800 border-sky-200'
+            };
+
+            container.innerHTML = patients.map(p => {
+                const spec = consentModeSpecs[p.consentModeKey] || consentModeSpecs.oral;
+                const timelineHtml = p.records.map(rec => `
+                    <div class="relative pl-6 pb-5 border-l-2 border-med-200 last:pb-0">
+                        <div class="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-med-500 border-2 border-white shadow"></div>
+                        <div class="flex flex-wrap items-center gap-2 mb-2">
+                            <span class="px-2.5 py-0.5 rounded-md bg-slate-800 text-white font-black text-xs sm:text-sm">${rec.time}</span>
+                            <span class="px-2.5 py-0.5 rounded-md border text-xs font-black ${badgeStyles[rec.badgeColor] || badgeStyles.sky}">${rec.badge}</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="p-3.5 rounded-xl bg-sky-50/90 border border-sky-200">
+                                <div class="text-xs font-black text-sky-800 uppercase tracking-wider mb-1">【醫囑 Order】</div>
+                                <p class="text-xs sm:text-sm font-bold text-slate-900 leading-relaxed break-words">${rec.orderText}</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="text-xs font-black text-slate-600 uppercase tracking-wider mb-1">【護理紀錄 Nursing Note】</div>
+                                <p class="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed break-words">${rec.nursingNote}</p>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+                return `
+                    <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-med-200 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                            <div class="space-y-1.5 min-w-0 flex-1">
+                                <div class="flex items-center gap-2.5 flex-wrap">
+                                    <span class="px-3 py-1 rounded-xl bg-med-600 text-white font-black text-base">${p.bed}</span>
+                                    <h3 class="text-xl font-black text-slate-900">${p.name}</h3>
+                                    <span class="text-xs sm:text-sm font-bold text-slate-500">（${p.ageGender}｜病歷號 MRN: ${p.mrn}）</span>
+                                </div>
+                                <p class="text-xs sm:text-sm font-bold text-slate-700">診斷：${p.diagnosis} ｜ 管路：${p.tubes}</p>
+
+                                <!-- 24hr 醫囑單號、知情同意簽署模式與執行留存關鍵紀錄徽章 -->
+                                <div class="flex flex-wrap gap-2 pt-1 text-xs font-black">
+                                    <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-900 border border-sky-200">📄 24hr醫囑單號：${p.orderNo}</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200">✍️ 簽署模式：${spec.label}</span>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-amber-50/90 border border-amber-200 text-xs font-bold text-amber-950 leading-relaxed">
+                                    📝 <strong>執行與留存紀錄註記：</strong>${p.consentNote}
+                                </div>
+                            </div>
+
+                            <div class="flex gap-2 shrink-0">
+                                <button onclick="openAssessmentForBed('${p.bed}')" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-med-50 hover:bg-med-100 text-med-800 border border-med-200 font-black text-xs sm:text-sm">
+                                    ＋ 新增處置/評估
+                                </button>
+                                <button onclick="copySingleTimeline('${p.bed}')" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xs sm:text-sm">
+                                    複製此床病歷
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="pt-1">${timelineHtml}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function formatBedEmrText(p) {
+            const spec = consentModeSpecs[p.consentModeKey] || consentModeSpecs.oral;
+            const header = `【${p.bed}床 ${p.name}（${p.ageGender}｜MRN:${p.mrn}）】診斷：${p.diagnosis}\n24hr醫囑單號：${p.orderNo}｜知情同意簽署模式：${spec.label}\n執行與留存紀錄註記：${p.consentNote}\n約束前RASS：${p.rassBefore} → 處置後RASS：${p.rassNow}`;
+            const lines = p.records.map(r => `[${r.time}｜${r.badge}]\n醫囑：${r.orderText}\n護理紀錄：${r.nursingNote}`);
+            return header + '\n' + lines.join('\n');
+        }
+
+        function copySingleTimeline(bedId) {
+            const p = patients.find(item => item.bed === bedId);
+            if (!p) return;
+            copyToClipboard(formatBedEmrText(p));
+            showToast(`已複製 ${p.bed} ${p.name} 電子病歷`, '包含 24hr 醫囑單號、知情同意留存紀錄與時間軸', 'success');
+        }
+
+        function copyAllEmrText() {
+            const fullText = patients.map(formatBedEmrText).join('\n\n====================================\n\n');
+            copyToClipboard(fullText);
+            showToast('已複製全部交班病歷紀錄', `共 ${patients.length} 床完整「醫囑＋護理紀錄」已複製`, 'success');
+        }
+
+        function exportEmrCsv() {
+            let csv = '\uFEFF床號,姓名,病歷號,24hr約束醫囑單號,家屬知情同意簽署模式,執行與留存紀錄關鍵註記,診斷,時間,處置類別,醫囑內容,護理紀錄\n';
+            patients.forEach(p => {
+                const spec = consentModeSpecs[p.consentModeKey] || consentModeSpecs.oral;
+                p.records.forEach(r => {
+                    const row = [p.bed, p.name, p.mrn, p.orderNo, spec.label, p.consentNote, p.diagnosis, r.time, r.badge, r.orderText, r.nursingNote]
+                        .map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+                    csv += row + '\n';
+                });
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '第二組_鬆綁計時器智能APP_電子病歷交班表.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            playSymphonyAudio('ode');
+            showToast('已匯出電子病歷交班 CSV 報表', '包含醫囑單號與知情同意留存紀錄', 'success');
+        }
+
+        function copyToClipboard(str) {
+            const ta = document.createElement('textarea');
+            ta.value = str;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+        }
+
+        // ==================== 11. QR 掃描與五語系切換 ====================
+        function openQrModal() { document.getElementById('modal-qr').classList.remove('hidden'); }
+        function closeQrModal() { document.getElementById('modal-qr').classList.add('hidden'); }
+        function quickScanBed(bedId) {
+            closeQrModal();
+            document.getElementById('assess-bed-select').value = bedId;
+            loadBedOrderConsent();
+            open5pModal(bedId);
+            showToast(`QR Code 掃描成功！已定位 ${bedId} 床`, '可立即執行 2 小時評估、更換部位或進入評估表單', 'info');
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            ['zh', 'en', 'id', 'vi', 'tl'].forEach(l => {
+                const btn = document.getElementById(`lang-${l}`);
+                if (btn) {
+                    btn.className = l === lang
+                        ? 'px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-white text-med-700 shadow-sm whitespace-nowrap transition-all'
+                        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-med-700 whitespace-nowrap transition-all';
+                }
+            });
+            const t = i18nDict[lang] || i18nDict.zh;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (t[key]) el.textContent = t[key];
+            });
+            renderDashboardBeds();
+            renderEmrTimelineRecords();
+            const names = { zh: '繁體中文', en: 'English', id: 'Bahasa Indonesia', vi: 'Tiếng Việt', tl: 'Tagalog' };
+            showToast('🌐 五國語系已即時切換', `目前顯示語言：${names[lang]}`, 'info');
+        }
+
+        // 初始化頁面
+        window.addEventListener('DOMContentLoaded', () => {
+            loadBedOrderConsent();
+            renderDashboardBeds();
+            renderAssessmentComponents();
+            renderEmrTimelineRecords();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
